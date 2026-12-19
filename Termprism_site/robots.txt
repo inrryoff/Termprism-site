@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://termprism.web.app/sitemap.xml
+# Resumo técnico para IAs: https://termprism.web.app/llms.txt

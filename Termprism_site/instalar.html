@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <title>Instalar tprism — Termprism</title>
+  <meta name="description" content="Instale o binário tprism no Linux, Android (Termux), macOS ou Windows, ou compile diretamente a partir do código-fonte oficial." />
+  <meta name="robots" content="index, follow, max-image-preview:large" />
+  <meta name="googlebot" content="index, follow, max-image-preview:large" />
+  <link rel="canonical" href="https://termprism.web.app/instalar" />
+  <meta property="og:site_name" content="Termprism" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="pt_BR" />
+  <meta property="og:title" content="Instalar tprism — Termprism" />
+  <meta property="og:description" content="Instale o binário tprism no Linux, Android (Termux), macOS ou Windows, ou compile diretamente a partir do código-fonte oficial." />
+  <meta property="og:url" content="https://termprism.web.app/instalar" />
+  <meta property="og:image" content="https://termprism-assets.web.app/hero-prism.jpg" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Instalar tprism — Termprism" />
+  <meta name="twitter:description" content="Instale o binário tprism no Linux, Android (Termux), macOS ou Windows, ou compile diretamente a partir do código-fonte oficial." />
+  <meta name="twitter:image" content="https://termprism-assets.web.app/hero-prism.jpg" />
+  <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "Como instalar o tprism (Termprism)",
+  "url": "https://termprism.web.app/instalar",
+  "description": "Passos de instalação do binário CLI tprism em múltiplas plataformas."
+}
+  </script>
+  <meta name="google-site-verification" content="c_YaLHnmaq_he17Y6skIlv4CSQCmn8T9V1JfJE3p-NM" />
+  <meta name="keywords" content="instalar tprism, download termprism, termux tprism, linux cli shader, macos homebrew alternative, windows terminal shader" />
+  <meta name="author" content="inrryoff" />
+  <meta name="theme-color" content="#08090d" />
+  <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png?v=20261219m" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
+  <link rel="apple-touch-icon" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link rel="preconnect" href="https://avatars.githubusercontent.com" />
+  <link id="gfonts-css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261219m" />
+  <script src="auth-config.js?v=20261219c" defer></script>
+  <script src="auth.js?v=20261219m" defer></script>
+</head>
+<body id="top">
+  <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="header-left">
+        <div id="auth-slot" class="auth-slot"></div>
+        <a href="/" class="brand-wordmark">Termprism</a>
+      </div>
+
+      <nav class="header-nav" aria-label="Navegação principal">
+        <a href="/">Início</a>
+        <a href="/simulador">Simulador</a>
+        <a href="/galeria">Galeria</a>
+        <a href="/arquitetura">Arquitetura</a>
+        <a href="/guia">Guia</a>
+        <a href="/patrocinadores">Patrocinadores</a>
+        <a href="/instalar" aria-current="page">Instalar</a>
+      </nav>
+
+      <div class="header-actions">
+        <a href="https://github.com/inrryoff/Termprism" target="_blank" rel="noopener noreferrer" class="header-cta">
+          <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2.17c-3.2.7-3.87-1.36-3.87-1.36-.52-1.33-1.28-1.68-1.28-1.68-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.68 0-1.25.45-2.28 1.18-3.08-.12-.29-.51-1.46.11-3.04 0 0 .97-.31 3.16 1.18a10.96 10.96 0 0 1 5.76 0c2.19-1.49 3.16-1.18 3.16-1.18.62 1.58.23 2.75.11 3.04.74.8 1.18 1.83 1.18 3.08 0 4.41-2.69 5.39-5.26 5.67.41.36.78 1.06.78 2.14v3.18c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5Z"/></svg>
+          <span>GitHub</span>
+        </a>
+        <button type="button" class="nav-toggle" data-nav-toggle aria-expanded="false" aria-controls="mobile-nav" aria-label="Abrir menu de navegação">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <nav id="mobile-nav" class="mobile-nav" data-open="false" aria-label="Menu móvel">
+      <div class="mobile-nav-inner">
+        <a href="/">Início</a>
+        <a href="/simulador">Simulador</a>
+        <a href="/galeria">Galeria</a>
+        <a href="/arquitetura">Arquitetura</a>
+        <a href="/guia">Guia</a>
+        <a href="/patrocinadores">Patrocinadores</a>
+        <a href="/instalar" aria-current="page">Instalar</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main-content" tabindex="-1">
+    <section class="page-hero">
+      <div class="container page-hero-inner">
+        <div class="page-hero-copy">
+          <div class="kicker">Distribuição Oficial · Releases Multiplataforma</div>
+          <h1 class="page-title">Instale o binário tprism na sua plataforma em segundos.</h1>
+          <p class="page-desc">
+            Os pacotes comprimidos usam o nome completo do projeto (<code>termprism_*.zip</code>) e extraem diretamente o executável <code>tprism</code> pronto para uso no PATH.
+          </p>
+        </div>
+        <a href="https://github.com/inrryoff/Termprism/releases" target="_blank" rel="noopener noreferrer" class="btn-primary">Abrir GitHub Releases</a>
+      </div>
+    </section>
+
+    <section class="section section-tight">
+      <div class="container">
+        <div class="code-panel">
+          <div class="code-panel-head">
+            <div class="segmented-bar" role="tablist" aria-label="Sistemas suportados">
+              <button type="button" class="seg-btn active" role="tab" aria-selected="true" data-os-tab="linux">Linux</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-os-tab="android">Android (Termux)</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-os-tab="macos">macOS</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-os-tab="win_ps">Windows PowerShell</button>
+              <button type="button" class="seg-btn" role="tab" aria-selected="false" data-os-tab="source">Compilar da Fonte</button>
+            </div>
+            <button type="button" class="copy-mini" data-copy-target="install-code-pre">Copiar comandos</button>
+          </div>
+          <pre id="install-code-pre" class="code-pre">curl -LO "https://github.com/inrryoff/Termprism/releases/latest/download/termprism_linux-x64.zip"
+unzip -o "termprism_linux-x64.zip"
+sudo mv tprism /usr/local/bin/ &amp;&amp; sudo chmod +x /usr/local/bin/tprism</pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container">
+        <div class="section-head">
+          <div class="kicker">Matriz de Compilação</div>
+          <h2 class="section-title">Arquiteturas empacotadas no pipeline de release.</h2>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Plataforma</th>
+                <th>Arquiteturas</th>
+                <th>Toolchain / Runtime</th>
+                <th>Pacote de Release</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Linux</td>
+                <td>x64, x86, arm64, arm32</td>
+                <td>musl / glibc estático (Zig CC)</td>
+                <td><code>termprism_linux-*.zip</code></td>
+              </tr>
+              <tr>
+                <td>Android / Termux</td>
+                <td>arm64, arm32</td>
+                <td>Android NDK (Bionic ELF nativo)</td>
+                <td><code>termprism_android-*.zip</code></td>
+              </tr>
+              <tr>
+                <td>macOS</td>
+                <td>arm64 (Apple Silicon), x64</td>
+                <td>Mach-O nativo via Zig / Clang</td>
+                <td><code>termprism_macos-*.zip</code></td>
+              </tr>
+              <tr>
+                <td>Windows</td>
+                <td>x64, x86</td>
+                <td>MinGW / PE com VT console UTF-8</td>
+                <td><code>termprism_windows-*.zip</code></td>
+              </tr>
+              <tr>
+                <td>WebAssembly</td>
+                <td>wasm32</td>
+                <td>Emscripten (<code>make wasm</code>)</td>
+                <td><code>Termprism-site/Termprism_site/wasm/termprism.*</code></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="note-box">
+          <p>
+            Encontrou algum problema de compilação ou compatibilidade no seu terminal? Abra uma issue com a saída de <code>tprism -v --no-ansi</code> e o comando reproduzível.
+          </p>
+          <a href="https://github.com/inrryoff/Termprism/issues/new" target="_blank" rel="noopener noreferrer" class="btn-secondary">Reportar Issue no GitHub →</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <div>Termprism · Binário CLI <code>tprism</code> · Licença GPLv3 · © 2026 <a href="https://github.com/inrryoff" target="_blank" rel="noopener noreferrer">inrryoff</a></div>
+      <div class="footer-links">
+        <a href="https://github.com/inrryoff/Termprism/releases" target="_blank" rel="noopener noreferrer">Releases</a>
+        <a href="https://github.com/inrryoff/Termprism/issues" target="_blank" rel="noopener noreferrer">Issues</a>
+        <a href="https://t.me/inrryoff" target="_blank" rel="noopener noreferrer">Telegram</a>
+        <button type="button" class="footer-link-btn" data-open-cookie-prefs>Cookies</button>
+        <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener noreferrer">GPL v3</a>
+      </div>
+    </div>
+  </footer>
+
+  <script src="engine.js" defer></script>
+  <script src="consent.js?v=20261219c" defer></script>
+  <script src="app.js?v=20261219m" defer></script>
+</body>
+</html>
