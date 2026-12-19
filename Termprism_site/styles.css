@@ -2133,6 +2133,11 @@ tr:last-child td {
   gap: 0.85rem;
 }
 
+.sponsor-empty[hidden],
+#admin-gate[hidden] {
+  display: none !important;
+}
+
 .sponsor-empty-title {
   font-family: 'Outfit', sans-serif;
   font-size: 1.25rem;
@@ -2853,8 +2858,10 @@ tr:last-child td {
   gap: 1.5rem;
 }
 
+[hidden],
+.is-hidden,
 .admin-workspace[hidden] {
-  display: none;
+  display: none !important;
 }
 
 .admin-stats-grid {

@@ -259,12 +259,18 @@
   }
 
   function extractGithubNumericUid(user) {
-    if (!user || !Array.isArray(user.providerData)) return '';
-    for (var i = 0; i < user.providerData.length; i++) {
-      var pd = user.providerData[i];
-      if (pd && pd.providerId === 'github.com' && pd.uid && /^\d+$/.test(String(pd.uid).trim())) {
-        return String(pd.uid).trim();
+    if (!user) return '';
+    if (Array.isArray(user.providerData)) {
+      for (var i = 0; i < user.providerData.length; i++) {
+        var pd = user.providerData[i];
+        if (pd && pd.providerId === 'github.com' && pd.uid && /^\d+$/.test(String(pd.uid).trim())) {
+          return String(pd.uid).trim();
+        }
       }
+    }
+    if (typeof user.photoURL === 'string') {
+      var m = user.photoURL.match(/avatars\.githubusercontent\.com\/u\/(\d+)/i);
+      if (m && m[1]) return m[1];
     }
     return '';
   }
@@ -400,13 +406,13 @@
     dropdownEl.appendChild(ghProfile);
 
     var sponsorLink = el('a', 'auth-dropdown-item', 'Página de patrocinadores');
-    sponsorLink.href = '/patrocinadores';
+    sponsorLink.href = 'patrocinadores.html';
     sponsorLink.setAttribute('role', 'menuitem');
     dropdownEl.appendChild(sponsorLink);
 
     if (handle && handle.toLowerCase() === 'inrryoff') {
       var adminLink = el('a', 'auth-dropdown-item', 'Painel Admin');
-      adminLink.href = '/admin';
+      adminLink.href = 'admin.html';
       adminLink.setAttribute('role', 'menuitem');
       dropdownEl.appendChild(adminLink);
     }
