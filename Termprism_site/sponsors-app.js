@@ -1,6 +1,7 @@
 (function () {
   'use strict';
 
+  var OWNER_LOGIN = 'inrryoff';
   var SPONSOR_URL = 'https://github.com/sponsors/inrryoff';
   var toggleBtn = document.getElementById('sponsor-toggle-btn');
   var closeBtn = document.getElementById('sponsor-close-btn');
@@ -11,9 +12,13 @@
   var tiersGrid = document.getElementById('sponsor-tiers-grid');
   var tiersSubEl = document.getElementById('sponsors-tiers-sub');
   var tierFilterButtons = document.querySelectorAll('[data-tier-filter]');
+  var muralFilterButtons = document.querySelectorAll('[data-mural-filter]');
+
   var allTiers = [];
   var activeTierFilter = 'all';
+  var activeMuralFilter = 'all';
   var lastSponsorsData = null;
+  var lastContributorsData = { contributors: [] };
 
   function prefersReducedMotion() {
     try {
@@ -111,6 +116,11 @@
     return fallback;
   }
 
+  function stripLeadingSymbols(text) {
+    if (typeof text !== 'string') return '';
+    return text.replace(/^[\u2190-\u2BFF\uFE0F\u200D\uD800-\uDBFF\uDC00-\uDFFF\s]+/, '').trim();
+  }
+
   function formatDate(iso) {
     if (!iso || typeof iso !== 'string') return '';
     var d = new Date(iso);
@@ -130,6 +140,16 @@
     var node = document.createElement(tag);
     if (className) node.className = className;
     if (typeof text === 'string') node.textContent = text;
+    return node;
+  }
+
+  function svgNode(tag, attrs) {
+    var node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+    if (attrs) {
+      Object.keys(attrs).forEach(function (k) {
+        node.setAttribute(k, String(attrs[k]));
+      });
+    }
     return node;
   }
 
@@ -161,37 +181,358 @@
     container.appendChild(img);
   }
 
-  function renderEmptyState() {
+  // Classificacao visual e prioridade de cada tipo de contribuicao:
+  // owner (topo + card + selo)
+  // legend ($30+/mes) e founder ($25+ unico) -> card + selo animados
+  // guardian ($12+/mes), builder ($10+ unico), dev -> animacao bem feita so no selo
+  // booster ($5+/mes), spark ($3+ unico), supporter ($2+/mes) -> animacao leve so no selo
+  function resolveSealSpec(opts) {
+    var isOwner = opts && opts.isOwner === true;
+    if (isOwner) {
+      return {
+        rank: 'owner',
+        motionLevel: 'card',
+        priority: 10000,
+        title: 'Criador & Dono',
+        shortLabel: 'Dono'
+      };
+    }
+
+    var isSponsor = opts && opts.isSponsor === true;
+    if (isSponsor) {
+      var rawTitle = stripLeadingSymbols(opts.tierName || '');
+      var lower = rawTitle.toLowerCase();
+      var amount = typeof opts.amountUsd === 'number' && Number.isFinite(opts.amountUsd) ? opts.amountUsd : 0;
+      var isOneTime = opts.isOneTime === true;
+
+      if (lower.indexOf('legado') >= 0 || lower.indexOf('lend') >= 0 || (!isOneTime && amount >= 25)) {
+        return {
+          rank: 'legend',
+          motionLevel: 'card',
+          priority: 500 + amount,
+          title: rawTitle || 'Patrocinador Legado',
+          shortLabel: 'Legado'
+        };
+      }
+      if (lower.indexOf('patrono') >= 0 || lower.indexOf('fundador') >= 0 || (isOneTime && amount >= 20)) {
+        return {
+          rank: 'founder',
+          motionLevel: 'card',
+          priority: 450 + amount,
+          title: rawTitle || 'Patrono Fundador',
+          shortLabel: 'Fundador'
+        };
+      }
+      if (lower.indexOf('guardi') >= 0 || (!isOneTime && amount >= 10)) {
+        return {
+          rank: 'guardian',
+          motionLevel: 'seal-medium',
+          priority: 320 + amount,
+          title: rawTitle || 'Guardião do Núcleo',
+          shortLabel: 'Guardião'
+        };
+      }
+      if (lower.indexOf('construtor') >= 0 || (isOneTime && amount >= 8)) {
+        return {
+          rank: 'builder',
+          motionLevel: 'seal-medium',
+          priority: 280 + amount,
+          title: rawTitle || 'Construtor de Recursos',
+          shortLabel: 'Construtor'
+        };
+      }
+      if (lower.indexOf('impulsionador') >= 0 || (!isOneTime && amount >= 4)) {
+        return {
+          rank: 'booster',
+          motionLevel: 'seal-light',
+          priority: 200 + amount,
+          title: rawTitle || 'Impulsionador',
+          shortLabel: 'Impulso'
+        };
+      }
+      if (lower.indexOf('rápido') >= 0 || lower.indexOf('rapido') >= 0 || lower.indexOf('caf') >= 0 || isOneTime) {
+        return {
+          rank: 'spark',
+          motionLevel: 'seal-light',
+          priority: 160 + amount,
+          title: rawTitle || 'Apoio Rápido',
+          shortLabel: 'Único'
+        };
+      }
+      return {
+        rank: 'supporter',
+        motionLevel: 'seal-light',
+        priority: 120 + amount,
+        title: rawTitle || 'Apoiador',
+        shortLabel: 'Apoiador'
+      };
+    }
+
+    return {
+      rank: 'dev',
+      motionLevel: 'seal-medium',
+      priority: 90,
+      title: 'DEV Contributor',
+      shortLabel: 'DEV'
+    };
+  }
+
+  function createSealBadgeSvg(rank) {
+    var wrap = el('span', 'tp-seal-emblem tp-seal-' + rank);
+    wrap.setAttribute('aria-hidden', 'true');
+    var svg = svgNode('svg', {
+      viewBox: '0 0 28 28',
+      width: 28,
+      height: 28,
+      fill: 'none',
+      class: 'tp-seal-svg'
+    });
+
+    if (rank === 'owner') {
+      svg.appendChild(svgNode('polygon', {
+        points: '14,2 25,8.5 25,19.5 14,26 3,19.5 3,8.5',
+        class: 'tp-seal-ring',
+        stroke: 'currentColor',
+        'stroke-width': 1.4
+      }));
+      svg.appendChild(svgNode('path', {
+        d: 'M7.5 18.5L6.5 10.5L11 13.5L14 8L17 13.5L21.5 10.5L20.5 18.5H7.5Z',
+        class: 'tp-seal-core',
+        stroke: 'currentColor',
+        'stroke-width': 1.6,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('line', {
+        x1: 8.5, y1: 21, x2: 19.5, y2: 21,
+        stroke: 'currentColor',
+        'stroke-width': 1.6,
+        'stroke-linecap': 'round'
+      }));
+    } else if (rank === 'legend') {
+      svg.appendChild(svgNode('circle', {
+        cx: 14, cy: 14, r: 11.5,
+        class: 'tp-seal-orbit',
+        stroke: 'currentColor',
+        'stroke-width': 1.25,
+        'stroke-dasharray': '3 3'
+      }));
+      svg.appendChild(svgNode('polygon', {
+        points: '14,4.5 16.7,10.2 23,11 18.3,15.3 19.5,21.5 14,18.4 8.5,21.5 9.7,15.3 5,11 11.3,10.2',
+        class: 'tp-seal-core',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linejoin': 'round'
+      }));
+    } else if (rank === 'founder') {
+      svg.appendChild(svgNode('polygon', {
+        points: '14,2.5 24,10 20.5,24.5 7.5,24.5 4,10',
+        class: 'tp-seal-ring',
+        stroke: 'currentColor',
+        'stroke-width': 1.35,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('polygon', {
+        points: '14,7 20,14 14,21.5 8,14',
+        class: 'tp-seal-core',
+        stroke: 'currentColor',
+        'stroke-width': 1.55,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('line', {
+        x1: 14, y1: 7, x2: 14, y2: 21.5,
+        class: 'tp-seal-beam',
+        stroke: 'currentColor',
+        'stroke-width': 1.25
+      }));
+    } else if (rank === 'guardian') {
+      svg.appendChild(svgNode('circle', {
+        cx: 14, cy: 14, r: 12,
+        class: 'tp-seal-orbit',
+        stroke: 'currentColor',
+        'stroke-width': 1.2,
+        'stroke-dasharray': '10 6'
+      }));
+      svg.appendChild(svgNode('path', {
+        d: 'M14 5.5L20.5 8.5V14.2C20.5 18.2 17.7 21.4 14 22.8C10.3 21.4 7.5 18.2 7.5 14.2V8.5L14 5.5Z',
+        class: 'tp-seal-core',
+        stroke: 'currentColor',
+        'stroke-width': 1.6,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('polyline', {
+        points: '11.2,14.2 13.2,16.2 17.2,12',
+        stroke: 'currentColor',
+        'stroke-width': 1.6,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+    } else if (rank === 'builder') {
+      svg.appendChild(svgNode('circle', {
+        cx: 14, cy: 14, r: 10,
+        class: 'tp-seal-gear',
+        stroke: 'currentColor',
+        'stroke-width': 2.2,
+        'stroke-dasharray': '2.4 2.8'
+      }));
+      svg.appendChild(svgNode('polygon', {
+        points: '14,8.5 19,14 14,19.5 9,14',
+        class: 'tp-seal-core',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linejoin': 'round'
+      }));
+    } else if (rank === 'dev') {
+      svg.appendChild(svgNode('rect', {
+        x: 3, y: 4.5, width: 22, height: 19, rx: 4,
+        class: 'tp-seal-ring',
+        stroke: 'currentColor',
+        'stroke-width': 1.35
+      }));
+      svg.appendChild(svgNode('polyline', {
+        points: '9.5,11 6.5,14 9.5,17',
+        stroke: 'currentColor',
+        'stroke-width': 1.55,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('polyline', {
+        points: '18.5,11 21.5,14 18.5,17',
+        stroke: 'currentColor',
+        'stroke-width': 1.55,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('line', {
+        x1: 12.2, y1: 17.5, x2: 15.8, y2: 10.5,
+        class: 'tp-seal-cursor',
+        stroke: 'currentColor',
+        'stroke-width': 1.6,
+        'stroke-linecap': 'round'
+      }));
+    } else if (rank === 'booster') {
+      svg.appendChild(svgNode('polyline', {
+        points: '8,13.5 14,7.5 20,13.5',
+        class: 'tp-seal-chev-top',
+        stroke: 'currentColor',
+        'stroke-width': 1.85,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('polyline', {
+        points: '8,19.5 14,13.5 20,19.5',
+        class: 'tp-seal-chev-bot',
+        stroke: 'currentColor',
+        'stroke-width': 1.85,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+    } else if (rank === 'spark') {
+      svg.appendChild(svgNode('polygon', {
+        points: '15.5,4 8,15 13.5,15 12,24 20.5,12.5 14.8,12.5',
+        class: 'tp-seal-core',
+        stroke: 'currentColor',
+        'stroke-width': 1.65,
+        'stroke-linejoin': 'round'
+      }));
+    } else {
+      svg.appendChild(svgNode('path', {
+        d: 'M7 13H18.5V17.5C18.5 20.3 16.2 22.5 13.4 22.5H12.1C9.3 22.5 7 20.3 7 17.5V13Z',
+        stroke: 'currentColor',
+        'stroke-width': 1.55,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('path', {
+        d: 'M18.5 14H20.3C21.5 14 22.5 15 22.5 16.2C22.5 17.4 21.5 18.4 20.3 18.4H18.5',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linecap': 'round'
+      }));
+      svg.appendChild(svgNode('path', {
+        d: 'M10.5 9.5C10.5 8 11.8 7.5 11.8 6',
+        class: 'tp-seal-steam',
+        stroke: 'currentColor',
+        'stroke-width': 1.45,
+        'stroke-linecap': 'round'
+      }));
+      svg.appendChild(svgNode('path', {
+        d: 'M15 9.5C15 8 16.3 7.5 16.3 6',
+        class: 'tp-seal-steam tp-seal-steam-2',
+        stroke: 'currentColor',
+        'stroke-width': 1.45,
+        'stroke-linecap': 'round'
+      }));
+    }
+
+    wrap.appendChild(svg);
+    return wrap;
+  }
+
+  function renderEmptyState(mode) {
     if (!grid) return;
     grid.replaceChildren();
     var card = el('div', 'sponsor-empty');
-    card.appendChild(el('h3', 'sponsor-empty-title', 'Ainda não há patrocinadores por aqui'));
-    card.appendChild(
+    if (mode === 'contributors') {
+      card.appendChild(el('h3', 'sponsor-empty-title', 'Nenhum contribuidor listado ainda'));
+      card.appendChild(
+        el(
+          'p',
+          'sponsor-empty-desc',
+          'Quem envia código, shaders ou documentação para o Termprism aparece aqui com selo exclusivo.'
+        )
+      );
+      var guideCta = el('a', 'btn-secondary', 'Ver guia de contribuição');
+      guideCta.href = 'guia.html';
+      card.appendChild(guideCta);
+    } else {
+      card.appendChild(el('h3', 'sponsor-empty-title', 'Ainda não há patrocinadores por aqui'));
+      card.appendChild(
+        el(
+          'p',
+          'sponsor-empty-desc',
+          'Seja o primeiro a apoiar o Termprism no GitHub Sponsors. Cada plano desbloqueia um selo único e animado direto no mural.'
+        )
+      );
+      var cta = el('a', 'btn-primary', 'Patrocinar o projeto');
+      cta.href = SPONSOR_URL;
+      cta.target = '_blank';
+      cta.rel = 'noopener noreferrer';
+      cta.setAttribute('data-open-sponsor-card', '');
+      card.appendChild(cta);
+    }
+    grid.appendChild(card);
+  }
+
+  function renderSponsorInviteCard() {
+    var box = el('article', 'sponsor-card sponsor-invite-card');
+    var head = el('div', 'sponsor-invite-head');
+    head.appendChild(createSealBadgeSvg('legend'));
+    var titleWrap = el('div', 'sponsor-identity');
+    titleWrap.appendChild(el('strong', 'sponsor-name', 'Seja o primeiro patrocinador'));
+    titleWrap.appendChild(el('span', 'sponsor-handle', 'Selos únicos para cada plano'));
+    head.appendChild(titleWrap);
+    box.appendChild(head);
+    box.appendChild(
       el(
         'p',
-        'sponsor-empty-desc',
-        'Seja o primeiro a apoiar o Termprism. Assim que a contribuição for confirmada, sua foto de perfil e o apoio escolhido aparecem automaticamente aqui.'
+        'sponsor-invite-copy',
+        'Planos básicos, médios, únicos e legado ganham selos próprios no mural.'
       )
     );
-    var cta = el('a', 'btn-primary', 'Patrocinar o projeto');
+    var cta = el('a', 'btn-primary sponsor-invite-btn', 'Patrocinar o projeto');
     cta.href = SPONSOR_URL;
     cta.target = '_blank';
     cta.rel = 'noopener noreferrer';
     cta.setAttribute('data-open-sponsor-card', '');
-    card.appendChild(cta);
-    grid.appendChild(card);
+    box.appendChild(cta);
+    return box;
   }
 
   function renderPersonalBanner(item, authUser) {
-    var login = typeof item.login === 'string' && item.login.trim()
-      ? item.login.trim()
-      : (authUser && authUser.handle ? authUser.handle : 'apoiador');
-    var name = typeof item.name === 'string' && item.name.trim()
-      ? item.name.trim()
-      : (authUser && authUser.displayName ? authUser.displayName : login);
+    var login = item.login || (authUser && authUser.handle ? authUser.handle : 'apoiador');
+    var name = item.name || (authUser && authUser.displayName ? authUser.displayName : login);
     var profileUrl = safeHttpsUrl(item.profileUrl, 'https://github.com/' + encodeURIComponent(login));
     var avatarUrl = safeHttpsUrl(item.avatarUrl, safeHttpsUrl(authUser && authUser.photoURL, ''));
-    var tierName = typeof item.tierName === 'string' && item.tierName.trim() ? item.tierName.trim() : 'Apoio ao Termprism';
+    var seal = item.seal || resolveSealSpec(item);
     var amount = typeof item.amountUsd === 'number' && Number.isFinite(item.amountUsd) && item.amountUsd > 0
       ? '$' + item.amountUsd
       : '';
@@ -199,6 +540,7 @@
     var dateStr = formatDate(item.createdAt);
 
     var banner = el('article', 'sponsor-personal-banner');
+    banner.setAttribute('data-tier', seal.rank);
     banner.setAttribute('aria-label', 'Destaque pessoal do patrocinador ' + name);
 
     var left = el('div', 'sponsor-personal-main');
@@ -238,8 +580,9 @@
     banner.appendChild(left);
 
     var side = el('div', 'sponsor-personal-tier');
-    side.appendChild(el('span', 'sponsor-personal-tier-tag', 'Seu plano'));
-    side.appendChild(el('strong', 'sponsor-tier-label', tierName));
+    side.appendChild(createSealBadgeSvg(seal.rank));
+    side.appendChild(el('span', 'sponsor-personal-tier-tag', 'Seu selo'));
+    side.appendChild(el('strong', 'sponsor-tier-label', seal.title));
     if (amount) {
       side.appendChild(el('span', 'sponsor-personal-amount', item.isOneTime === true ? amount : amount + '/mês'));
     }
@@ -248,19 +591,19 @@
     return banner;
   }
 
-  function renderSponsorCard(item) {
-    var login = typeof item.login === 'string' && item.login.trim() ? item.login.trim() : 'apoiador';
-    var name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : login;
+  function renderMuralCard(item) {
+    var login = item.login || 'membro';
+    var name = item.name || login;
     var profileUrl = safeHttpsUrl(item.profileUrl, 'https://github.com/' + encodeURIComponent(login));
-    var avatarUrl = safeHttpsUrl(item.avatarUrl, '');
-    var tierName = typeof item.tierName === 'string' && item.tierName.trim() ? item.tierName.trim() : 'Apoio ao Termprism';
+    var avatarUrl = safeHttpsUrl(item.avatarUrl, 'https://github.com/' + encodeURIComponent(login) + '.png?size=96');
+    var seal = item.seal || resolveSealSpec(item);
     var amount = typeof item.amountUsd === 'number' && Number.isFinite(item.amountUsd) && item.amountUsd > 0
       ? '$' + item.amountUsd
       : '';
-    var kindLabel = item.isOneTime === true ? 'Pagamento único' : 'Apoio mensal';
-    var dateStr = formatDate(item.createdAt);
 
     var card = el('article', 'sponsor-card');
+    card.setAttribute('data-tier', seal.rank);
+    card.setAttribute('data-motion', seal.motionLevel);
 
     var head = el('div', 'sponsor-card-head');
     appendAvatar(
@@ -284,14 +627,37 @@
     card.appendChild(head);
 
     var tierBox = el('div', 'sponsor-tier-box');
-    tierBox.appendChild(el('span', 'sponsor-tier-label', tierName));
+    var sealRow = el('div', 'sponsor-seal-wrap');
+    sealRow.appendChild(createSealBadgeSvg(seal.rank));
+    sealRow.appendChild(el('span', 'sponsor-tier-label', seal.title));
+    tierBox.appendChild(sealRow);
     if (amount) {
-      tierBox.appendChild(el('span', 'sponsor-tier-amount', amount));
+      tierBox.appendChild(el('span', 'sponsor-tier-amount', item.isOneTime === true ? amount : amount + '/m'));
     }
     card.appendChild(tierBox);
 
-    var metaText = dateStr ? kindLabel + ' · ' + dateStr : kindLabel;
-    card.appendChild(el('p', 'sponsor-meta', metaText));
+    var footerMeta = el('div', 'sponsor-card-footer');
+    if (item.isOwner && item.devRole) {
+      footerMeta.appendChild(el('p', 'sponsor-meta', item.devRole));
+    } else if (item.isSponsor && item.isContributor && item.devRole) {
+      footerMeta.appendChild(el('p', 'sponsor-meta', 'Patrocinador · ' + item.devRole));
+    } else if (item.isSponsor) {
+      var kindLabel = item.isOneTime === true ? 'Pagamento único' : 'Apoio mensal';
+      var dateStr = formatDate(item.createdAt);
+      footerMeta.appendChild(el('p', 'sponsor-meta', dateStr ? kindLabel + ' · ' + dateStr : kindLabel));
+    } else {
+      footerMeta.appendChild(el('p', 'sponsor-meta', item.devRole || 'Contribuidor de código'));
+    }
+
+    var highlightUrl = safeHttpsUrl(item.highlightUrl, '');
+    if (highlightUrl) {
+      var commitsLink = el('a', 'sponsor-personal-link sponsor-contrib-link', 'Ver contribuições ↗');
+      commitsLink.href = highlightUrl;
+      commitsLink.target = '_blank';
+      commitsLink.rel = 'noopener noreferrer';
+      footerMeta.appendChild(commitsLink);
+    }
+    card.appendChild(footerMeta);
 
     return card;
   }
@@ -316,18 +682,33 @@
   var simNoticeEl = null;
 
   var DEMO_PROFILES = [
+    { login: 'bia_term', name: 'Beatriz Alves', tierName: 'Patrocinador Legado', amountUsd: 30, isOneTime: false },
+    { login: 'diego_wasm', name: 'Diego Pereira', tierName: 'Patrono Fundador', amountUsd: 25, isOneTime: true },
     { login: 'ana_demo', name: 'Ana Souza', tierName: 'Guardião do Núcleo', amountUsd: 12, isOneTime: false },
+    { login: 'julia_nix', name: 'Júlia Ferreira', tierName: 'Construtor de Recursos', amountUsd: 10, isOneTime: true },
     { login: 'lucas_dev', name: 'Lucas Mendes', tierName: 'Impulsionador', amountUsd: 5, isOneTime: false },
+    { login: 'rafael_sh', name: 'Rafael Lima', tierName: 'Apoio Rápido', amountUsd: 3, isOneTime: true },
     { login: 'mari_codes', name: 'Mariana Costa', tierName: 'Apoiador', amountUsd: 2, isOneTime: false },
-    { login: 'rafael_sh', name: 'Rafael Lima', tierName: 'Café', amountUsd: 3, isOneTime: true },
-    { login: 'bia_term', name: 'Beatriz Alves', tierName: 'Patrocinador Lendário', amountUsd: 30, isOneTime: false },
+    { login: 'bruno_tty', name: 'Bruno Dias', tierName: 'Guardião do Núcleo', amountUsd: 12, isOneTime: false },
+    { login: 'camila_ux', name: 'Camila Oliveira', tierName: 'Construtor de Recursos', amountUsd: 10, isOneTime: true },
     { login: 'pedro_c99', name: 'Pedro Rocha', tierName: 'Impulsionador', amountUsd: 5, isOneTime: false },
-    { login: 'julia_nix', name: 'Júlia Ferreira', tierName: 'Apoio único', amountUsd: 10, isOneTime: true },
-    { login: 'tiago_git', name: 'Tiago Santos', tierName: 'Apoiador', amountUsd: 2, isOneTime: false },
-    { login: 'camila_ux', name: 'Camila Oliveira', tierName: 'Impulsionador', amountUsd: 5, isOneTime: false },
-    { login: 'diego_wasm', name: 'Diego Pereira', tierName: 'Apoio especial', amountUsd: 25, isOneTime: true },
-    { login: 'sofia_oss', name: 'Sofia Martins', tierName: 'Apoiador', amountUsd: 2, isOneTime: false },
-    { login: 'bruno_tty', name: 'Bruno Dias', tierName: 'Guardião do Núcleo', amountUsd: 12, isOneTime: false }
+    { login: 'tiago_git', name: 'Tiago Santos', tierName: 'Apoio Rápido', amountUsd: 3, isOneTime: true },
+    { login: 'sofia_oss', name: 'Sofia Martins', tierName: 'Apoiador', amountUsd: 2, isOneTime: false }
+  ];
+
+  var DEMO_DEVS = [
+    {
+      login: 'caio_shaders',
+      name: 'Caio Ribeiro',
+      role: 'Shaders Q16.16 & LUTs',
+      highlightUrl: 'https://github.com/inrryoff/Termprism/commits/main'
+    },
+    {
+      login: 'lara_wasm',
+      name: 'Lara Nunes',
+      role: 'Build WASM & Testes CLI',
+      highlightUrl: 'https://github.com/inrryoff/Termprism/commits/main'
+    }
   ];
 
   function buildSimulatedSponsors(baseData, authUser) {
@@ -337,7 +718,10 @@
     var tiers = baseData && Array.isArray(baseData.tiers) ? baseData.tiers : [];
     var pickTier = function (idx, fallback) {
       if (!tiers.length) return fallback;
-      var t = tiers[idx % tiers.length];
+      var ordered = tiers.slice().sort(function (a, b) {
+        return (b.amountUsd || 0) - (a.amountUsd || 0);
+      });
+      var t = ordered[idx % ordered.length];
       if (!t || typeof t !== 'object') return fallback;
       return {
         tierName: typeof t.title === 'string' && t.title.trim() ? t.title.trim() : fallback.tierName,
@@ -351,7 +735,7 @@
     var userPhoto = authUser ? safeHttpsUrl(authUser.photoURL, '') : '';
     var activeSimUser = null;
 
-    if (userHandle) {
+    if (userHandle && userHandle.toLowerCase() !== OWNER_LOGIN) {
       var userTier = pickTier(2, { tierName: 'Guardião do Núcleo', amountUsd: 12, isOneTime: false });
       items.push({
         login: userHandle,
@@ -365,7 +749,7 @@
       });
       activeSimUser = { handle: userHandle, displayName: userName || userHandle, photoURL: userPhoto };
     } else if (simOptions.forceBanner) {
-      var demoTier = pickTier(2, { tierName: 'Guardião do Núcleo', amountUsd: 12, isOneTime: false });
+      var demoTier = pickTier(0, { tierName: 'Patrocinador Legado', amountUsd: 30, isOneTime: false });
       items.push({
         login: 'voce_demo',
         name: 'Seu Perfil (demo)',
@@ -408,7 +792,7 @@
     simNoticeEl = el('div', 'sponsor-sim-notice');
     simNoticeEl.setAttribute('role', 'status');
     simNoticeEl.appendChild(
-      el('span', 'sponsor-sim-text', 'Modo de simulação ativo (' + simOptions.count + ' apoiadores fictícios apenas para este teste — nenhum dado real foi alterado).')
+      el('span', 'sponsor-sim-text', 'Modo de simulação ativo (' + simOptions.count + ' apoiadores + contribuidores fictícios apenas para testar os selos — nenhum dado real foi alterado).')
     );
     var exitLink = el('a', 'sponsor-sim-exit', 'Sair da simulação');
     exitLink.href = window.location.pathname || './patrocinadores';
@@ -416,35 +800,131 @@
     grid.parentNode.insertBefore(simNoticeEl, grid);
   }
 
-  function renderSponsors(data) {
-    lastSponsorsData = data || { sponsors: [], tiers: [] };
+  function mergeCommunityEntries(sponsorsList, contributorsList) {
+    var byKey = Object.create(null);
+    var ordered = [];
+
+    function upsert(loginRaw) {
+      var clean = typeof loginRaw === 'string' && loginRaw.trim() ? loginRaw.trim() : 'membro';
+      var key = clean.toLowerCase();
+      if (!byKey[key]) {
+        byKey[key] = {
+          login: clean,
+          name: clean,
+          avatarUrl: 'https://github.com/' + encodeURIComponent(clean) + '.png?size=96',
+          profileUrl: 'https://github.com/' + encodeURIComponent(clean),
+          isOwner: key === OWNER_LOGIN,
+          isSponsor: false,
+          isContributor: false,
+          tierName: '',
+          amountUsd: 0,
+          isOneTime: false,
+          createdAt: '',
+          devRole: '',
+          highlightUrl: ''
+        };
+        ordered.push(byKey[key]);
+      }
+      return byKey[key];
+    }
+
+    contributorsList.forEach(function (c) {
+      if (!c || typeof c !== 'object') return;
+      var entry = upsert(c.login || 'dev');
+      entry.isContributor = true;
+      if (c.badge === 'owner') entry.isOwner = true;
+      if (typeof c.name === 'string' && c.name.trim()) entry.name = c.name.trim();
+      if (typeof c.avatarUrl === 'string' && c.avatarUrl.trim()) entry.avatarUrl = c.avatarUrl.trim();
+      if (typeof c.profileUrl === 'string' && c.profileUrl.trim()) entry.profileUrl = c.profileUrl.trim();
+      if (typeof c.role === 'string' && c.role.trim()) entry.devRole = c.role.trim();
+      if (typeof c.highlightUrl === 'string' && c.highlightUrl.trim()) entry.highlightUrl = c.highlightUrl.trim();
+    });
+
+    sponsorsList.forEach(function (s) {
+      if (!s || typeof s !== 'object') return;
+      var entry = upsert(s.login || 'apoiador');
+      entry.isSponsor = true;
+      if (typeof s.name === 'string' && s.name.trim()) entry.name = s.name.trim();
+      if (typeof s.avatarUrl === 'string') entry.avatarUrl = s.avatarUrl;
+      if (typeof s.profileUrl === 'string' && s.profileUrl.trim()) entry.profileUrl = s.profileUrl.trim();
+      if (typeof s.tierName === 'string' && s.tierName.trim()) entry.tierName = s.tierName.trim();
+      if (typeof s.amountUsd === 'number' && Number.isFinite(s.amountUsd)) entry.amountUsd = s.amountUsd;
+      entry.isOneTime = s.isOneTime === true;
+      if (typeof s.createdAt === 'string' && s.createdAt.trim()) entry.createdAt = s.createdAt.trim();
+    });
+
+    ordered.forEach(function (entry, idx) {
+      entry.seal = resolveSealSpec(entry);
+      entry._idx = idx;
+    });
+
+    ordered.sort(function (a, b) {
+      var diff = (b.seal.priority || 0) - (a.seal.priority || 0);
+      if (diff !== 0) return diff;
+      if (b.amountUsd !== a.amountUsd) return b.amountUsd - a.amountUsd;
+      return a._idx - b._idx;
+    });
+
+    return ordered;
+  }
+
+  function renderMural() {
+    var data = lastSponsorsData || { sponsors: [], tiers: [] };
     var authUser = getAuthUser();
-    var validList;
+    var sponsorsList;
+    var contributorsList = Array.isArray(lastContributorsData.contributors)
+      ? lastContributorsData.contributors.slice()
+      : [];
 
     if (simOptions.enabled) {
       ensureSimNotice();
-      var sim = buildSimulatedSponsors(lastSponsorsData, authUser);
-      validList = sim.list;
+      var sim = buildSimulatedSponsors(data, authUser);
+      sponsorsList = sim.list;
       if (sim.overrideAuthUser) {
         authUser = sim.overrideAuthUser;
       }
-    } else {
-      var list = data && Array.isArray(data.sponsors) ? data.sponsors : [];
-      validList = list.filter(function (item) {
-        return item && typeof item === 'object';
+      var hasOwner = contributorsList.some(function (c) {
+        return c && typeof c.login === 'string' && c.login.trim().toLowerCase() === OWNER_LOGIN;
       });
+      if (!hasOwner) {
+        contributorsList.unshift({
+          login: OWNER_LOGIN,
+          name: 'inrryoff',
+          role: 'Criador & Mantenedor (C11 / WASM / Site)',
+          avatarUrl: 'https://github.com/inrryoff.png?size=96',
+          profileUrl: 'https://github.com/inrryoff',
+          highlightUrl: 'https://github.com/inrryoff/Termprism/commits/main'
+        });
+      }
+      DEMO_DEVS.forEach(function (d) {
+        var exists = contributorsList.some(function (c) {
+          return c && c.login && c.login.toLowerCase() === d.login.toLowerCase();
+        });
+        if (!exists) contributorsList.push(d);
+      });
+    } else {
+      sponsorsList = Array.isArray(data.sponsors) ? data.sponsors.filter(function (item) {
+        return item && typeof item === 'object';
+      }) : [];
     }
-    var count = validList.length;
+
+    var merged = mergeCommunityEntries(sponsorsList, contributorsList);
+    var sponsorCount = merged.filter(function (e) { return e.isSponsor; }).length;
+    var devCount = merged.filter(function (e) { return e.isContributor; }).length;
 
     if (statusEl) {
       if (simOptions.enabled) {
-        statusEl.textContent = count + ' patrocinadores (simulação visual)';
-      } else if (count === 0) {
+        statusEl.textContent = sponsorCount + ' patrocinadores · ' + devCount + ' contribuidores (simulação visual)';
+      } else if (sponsorCount === 0 && devCount > 0) {
+        statusEl.textContent = devCount === 1
+          ? 'Criador e mantenedor em destaque · seja o primeiro patrocinador'
+          : devCount + ' contribuidores no projeto · seja o primeiro patrocinador';
+      } else if (sponsorCount === 0) {
         statusEl.textContent = 'Nenhum patrocinador ainda';
-      } else if (count === 1) {
-        statusEl.textContent = '1 patrocinador apoiando o projeto';
       } else {
-        statusEl.textContent = count + ' patrocinadores apoiando o projeto';
+        var sWord = sponsorCount === 1 ? '1 patrocinador' : sponsorCount + ' patrocinadores';
+        var cWord = devCount === 1 ? '1 contribuidor' : devCount + ' contribuidores';
+        statusEl.textContent = devCount > 0 ? sWord + ' · ' + cWord : sWord + ' apoiando o projeto';
       }
     }
 
@@ -461,33 +941,43 @@
 
     if (!grid) return;
 
-    if (count === 0) {
-      renderEmptyState();
-      return;
-    }
+    var filtered = merged.filter(function (entry) {
+      if (activeMuralFilter === 'sponsors') return entry.isSponsor;
+      if (activeMuralFilter === 'contributors') return entry.isContributor || entry.isOwner;
+      return true;
+    });
+
     var authHandle = authUser && typeof authUser.handle === 'string'
       ? authUser.handle.trim().toLowerCase()
       : '';
 
     var personalMatch = null;
     var others = [];
-    validList.forEach(function (item) {
-      var login = typeof item.login === 'string' ? item.login.trim().toLowerCase() : '';
-      if (!personalMatch && authHandle && login && login === authHandle) {
-        personalMatch = item;
+    filtered.forEach(function (entry) {
+      var loginLower = entry.login.toLowerCase();
+      if (!personalMatch && entry.isSponsor && authHandle && loginLower === authHandle) {
+        personalMatch = entry;
       } else {
-        others.push(item);
+        others.push(entry);
       }
     });
+
+    if (!personalMatch && others.length === 0) {
+      renderEmptyState(activeMuralFilter);
+      return;
+    }
 
     grid.replaceChildren();
     var frag = document.createDocumentFragment();
     if (personalMatch) {
       frag.appendChild(renderPersonalBanner(personalMatch, authUser));
     }
-    others.forEach(function (item) {
-      frag.appendChild(renderSponsorCard(item));
+    others.forEach(function (entry) {
+      frag.appendChild(renderMuralCard(entry));
     });
+    if (activeMuralFilter === 'all' && sponsorCount === 0 && !simOptions.enabled) {
+      frag.appendChild(renderSponsorInviteCard());
+    }
     grid.appendChild(frag);
   }
 
@@ -518,12 +1008,20 @@
     var isOneTime = item.isOneTime === true;
     var kindLabel = isOneTime ? 'Único' : 'Mensal';
     var priceLabel = isOneTime ? amount : (amount ? amount + '/mês' : '');
-    var title = typeof item.title === 'string' && item.title.trim() ? item.title.trim() : 'Apoio ao Termprism';
+    var rawTitle = typeof item.title === 'string' && item.title.trim() ? item.title.trim() : 'Apoio ao Termprism';
+    var seal = resolveSealSpec({
+      isSponsor: true,
+      tierName: rawTitle,
+      amountUsd: item.amountUsd,
+      isOneTime: isOneTime
+    });
     var description = typeof item.description === 'string' ? item.description.trim() : '';
     var fallbackUrl = SPONSOR_URL + '?frequency=' + (isOneTime ? 'one-time' : 'recurring');
     var href = safeHttpsUrl(item.url, fallbackUrl);
 
     var card = el('a', 'sponsor-tier-card');
+    card.setAttribute('data-tier', seal.rank);
+    card.setAttribute('data-motion', seal.motionLevel);
     card.href = href;
     card.target = '_blank';
     card.rel = 'noopener noreferrer';
@@ -533,7 +1031,11 @@
     top.appendChild(el('span', 'sponsor-tier-kind', kindLabel));
     card.appendChild(top);
 
-    card.appendChild(el('h3', '', title));
+    var titleRow = el('div', 'sponsor-tier-title-row');
+    titleRow.appendChild(createSealBadgeSvg(seal.rank));
+    titleRow.appendChild(el('h3', '', seal.title));
+    card.appendChild(titleRow);
+
     if (description) {
       card.appendChild(el('p', '', description));
     }
@@ -558,7 +1060,7 @@
         var oneTimeCount = allTiers.length - recurringCount;
         tiersSubEl.textContent =
           'Sincronizados automaticamente do GitHub Sponsors (' +
-          recurringCount + ' mensais · ' + oneTimeCount + ' únicos).';
+          recurringCount + ' mensais · ' + oneTimeCount + ' únicos) — cada um libera seu selo próprio no mural.';
       }
     }
 
@@ -588,108 +1090,40 @@
     });
   });
 
+  function setMuralFilter(mode) {
+    activeMuralFilter = mode || 'all';
+    Array.prototype.forEach.call(muralFilterButtons, function (other) {
+      var selected = (other.getAttribute('data-mural-filter') || 'all') === activeMuralFilter;
+      other.classList.toggle('is-active', selected);
+      other.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+    renderMural();
+  }
+
+  Array.prototype.forEach.call(muralFilterButtons, function (btn) {
+    btn.addEventListener('click', function () {
+      setMuralFilter(btn.getAttribute('data-mural-filter') || 'all');
+    });
+  });
+
   document.addEventListener('tp:authchange', function () {
-    if (lastSponsorsData) renderSponsors(lastSponsorsData);
+    renderMural();
   });
 
   if (!grid && !tiersGrid) return;
 
-  fetch('./sponsors.json', { cache: 'no-store' })
-    .then(function (resp) {
-      if (!resp.ok) throw new Error('HTTP ' + resp.status);
-      return resp.json();
-    })
-    .then(function (data) {
-      renderSponsors(data);
-      allTiers = data && Array.isArray(data.tiers) ? data.tiers : [];
-      renderTiers();
-    })
-    .catch(function () {
-      if (statusEl) statusEl.textContent = 'Nenhum patrocinador ainda';
-      renderEmptyState();
-      renderTiers();
-    });
-
-  // ── DEV Contributors (contributors.json) ──
-  var contribGrid = document.getElementById('contributors-grid');
-  var contribCountEl = document.getElementById('contributors-count');
-
-  function renderContributorCard(item) {
-    var login = typeof item.login === 'string' && item.login.trim() ? item.login.trim() : 'dev';
-    var name = typeof item.name === 'string' && item.name.trim() ? item.name.trim() : login;
-    var role = typeof item.role === 'string' && item.role.trim() ? item.role.trim() : 'Contribuidor';
-    var profileUrl = safeHttpsUrl(item.profileUrl, 'https://github.com/' + encodeURIComponent(login));
-    var highlightUrl = safeHttpsUrl(item.highlightUrl, '');
-    var avatarUrl = safeHttpsUrl(item.avatarUrl, 'https://github.com/' + encodeURIComponent(login) + '.png?size=96');
-
-    var card = el('article', 'sponsor-card');
-    var head = el('div', 'sponsor-card-head');
-    appendAvatar(
-      head,
-      avatarUrl,
-      'Foto de perfil de @' + login,
-      'sponsor-avatar',
-      'sponsor-avatar sponsor-avatar-fallback',
-      login.slice(0, 1).toUpperCase(),
-      48
-    );
-
-    var identity = el('div', 'sponsor-identity');
-    var nameLink = el('a', 'sponsor-name', name);
-    nameLink.href = profileUrl;
-    nameLink.target = '_blank';
-    nameLink.rel = 'noopener noreferrer';
-    identity.appendChild(nameLink);
-    identity.appendChild(el('span', 'sponsor-handle', '@' + login));
-    head.appendChild(identity);
-    card.appendChild(head);
-
-    var roleBox = el('div', 'sponsor-tier-box');
-    roleBox.appendChild(el('span', 'sponsor-tier-label', role));
-    card.appendChild(roleBox);
-
-    if (highlightUrl) {
-      var commitsLink = el('a', 'sponsor-personal-link sponsor-contrib-link', 'Ver contribuições ↗');
-      commitsLink.href = highlightUrl;
-      commitsLink.target = '_blank';
-      commitsLink.rel = 'noopener noreferrer';
-      card.appendChild(commitsLink);
-    }
-
-    return card;
-  }
-
-  function renderContributors(data) {
-    if (!contribGrid) return;
-    var list = data && Array.isArray(data.contributors) ? data.contributors : [];
-    var valid = list.filter(function (x) { return x && typeof x === 'object'; });
-    if (contribCountEl) {
-      if (valid.length === 0) {
-        contribCountEl.textContent = 'Nenhum contribuidor listado ainda.';
-      } else if (valid.length === 1) {
-        contribCountEl.textContent = '1 pessoa contribuindo com o desenvolvimento do Termprism.';
-      } else {
-        contribCountEl.textContent = valid.length + ' pessoas contribuindo com o desenvolvimento do Termprism.';
-      }
-    }
-    contribGrid.replaceChildren();
-    if (!valid.length) return;
-    var frag = document.createDocumentFragment();
-    valid.forEach(function (item) {
-      frag.appendChild(renderContributorCard(item));
-    });
-    contribGrid.appendChild(frag);
-  }
-
-  if (contribGrid) {
+  Promise.all([
+    fetch('./sponsors.json', { cache: 'no-store' })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .catch(function () { return null; }),
     fetch('./contributors.json', { cache: 'no-store' })
-      .then(function (resp) {
-        if (!resp.ok) throw new Error('HTTP ' + resp.status);
-        return resp.json();
-      })
-      .then(renderContributors)
-      .catch(function () {
-        renderContributors({ contributors: [] });
-      });
-  }
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .catch(function () { return null; })
+  ]).then(function (results) {
+    lastSponsorsData = results[0] || { sponsors: [], tiers: [] };
+    lastContributorsData = results[1] || { contributors: [] };
+    allTiers = Array.isArray(lastSponsorsData.tiers) ? lastSponsorsData.tiers : [];
+    renderMural();
+    renderTiers();
+  });
 })();

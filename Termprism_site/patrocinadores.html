@@ -64,9 +64,9 @@
   <link rel="preconnect" href="https://avatars.githubusercontent.com" />
   <link id="gfonts-css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" media="print" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261219n" />
+  <link rel="stylesheet" href="styles.css?v=20261219o" />
   <script src="auth-config.js?v=20261219c" defer></script>
-  <script src="auth.js?v=20261219n" defer></script>
+  <script src="auth.js?v=20261219o" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -191,25 +191,30 @@
       </div>
     </section>
 
-    <section class="section section-tight" aria-labelledby="wall-title">
+    <section id="contribuidores" class="section section-tight" aria-labelledby="wall-title">
       <div class="container">
         <div class="sponsors-wall-head">
           <div>
-            <h2 id="wall-title" class="section-heading">Mural de apoiadores</h2>
-            <p id="sponsors-count" class="sponsors-wall-sub" aria-live="polite">Carregando patrocinadores…</p>
+            <h2 id="wall-title" class="section-heading">Mural da Comunidade</h2>
+            <p id="sponsors-count" class="sponsors-wall-sub" aria-live="polite">Carregando apoiadores e contribuidores…</p>
           </div>
-          <span id="sponsors-updated" class="sponsors-updated"></span>
+          <div class="sponsors-wall-tools">
+            <div class="segmented-bar" role="group" aria-label="Filtrar mural da comunidade">
+              <button type="button" class="seg-btn is-active" data-mural-filter="all" aria-pressed="true">Todos</button>
+              <button type="button" class="seg-btn" data-mural-filter="sponsors" aria-pressed="false">Patrocinadores</button>
+              <button type="button" class="seg-btn" data-mural-filter="contributors" aria-pressed="false">Contribuidores</button>
+            </div>
+            <a href="/guia" class="btn-secondary sponsor-tiers-cta">Como contribuir</a>
+            <span id="sponsors-updated" class="sponsors-updated"></span>
+          </div>
         </div>
 
         <div id="sponsors-grid" class="sponsors-grid">
           <div class="sponsor-empty">
-            <h3 class="sponsor-empty-title">Ainda não há patrocinadores por aqui</h3>
+            <h3 class="sponsor-empty-title">Carregando mural da comunidade…</h3>
             <p class="sponsor-empty-desc">
-              Seja o primeiro a apoiar o Termprism no GitHub Sponsors. Quando sua contribuição é confirmada, sua foto de perfil e o apoio escolhido aparecem automaticamente aqui.
+              Apoiadores do GitHub Sponsors e DEV Contributors aparecem juntos aqui com selo único para cada tipo de contribuição.
             </p>
-            <a href="https://github.com/sponsors/inrryoff" target="_blank" rel="noopener noreferrer" class="btn-primary" data-open-sponsor-card>
-              Patrocinar o projeto
-            </a>
           </div>
         </div>
       </div>
@@ -243,18 +248,6 @@
         </div>
       </div>
     </section>
-    <section id="contribuidores" class="section section-tight" aria-labelledby="contributors-title">
-      <div class="container">
-        <div class="sponsors-wall-head">
-          <div>
-            <h2 id="contributors-title" class="section-heading">DEV Contributors</h2>
-            <p id="contributors-count" class="sponsors-wall-sub" aria-live="polite">Quem ajuda a construir o código, shaders e documentação do Termprism.</p>
-          </div>
-          <a href="/guia" class="btn-secondary sponsor-tiers-cta">Como contribuir</a>
-        </div>
-        <div id="contributors-grid" class="sponsors-grid"></div>
-      </div>
-    </section>
 
   </main>
 
@@ -277,6 +270,6 @@
 
   <script src="consent.js?v=20261219c" defer></script>
   <script src="app.js?v=20261219m" defer></script>
-  <script src="sponsors-app.js?v=20261219m" defer></script>
+  <script src="sponsors-app.js?v=20261219o" defer></script>
 </body>
 </html>

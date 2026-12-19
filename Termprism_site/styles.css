@@ -1954,6 +1954,17 @@ tr:last-child td {
   margin-bottom: 0;
 }
 
+.sponsors-wall-tools {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.sponsors-wall-tools .segmented-bar {
+  margin-bottom: 0;
+}
+
 .sponsors-updated {
   font-family: 'JetBrains Mono', monospace;
   font-size: 0.78rem;
@@ -2153,6 +2164,8 @@ tr:last-child td {
 }
 
 .sponsor-card {
+  position: relative;
+  overflow: hidden;
   background: var(--bg-surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
@@ -2163,6 +2176,11 @@ tr:last-child td {
   gap: 0.8rem;
   min-width: 0;
   transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+}
+
+.sponsor-card > * {
+  position: relative;
+  z-index: 1;
 }
 
 .sponsor-card:hover {
@@ -2230,21 +2248,380 @@ tr:last-child td {
   align-items: center;
   justify-content: space-between;
   gap: 0.45rem;
-  padding: 0.5rem 0.65rem;
+  padding: 0.46rem 0.62rem;
   border-radius: var(--radius-sm);
   background: var(--bg-elevated);
   border: 1px solid var(--border);
   min-width: 0;
 }
 
+.sponsor-seal-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .sponsor-tier-label {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--accent);
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+.sponsor-card-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.sponsor-invite-card {
+  border-style: dashed;
+  border-color: var(--border-strong);
+  background: rgba(255, 255, 255, 0.015);
+}
+
+.sponsor-invite-head {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
+}
+
+.sponsor-invite-copy {
+  font-size: 0.82rem;
+  color: var(--text-muted);
+  line-height: 1.5;
+}
+
+.sponsor-invite-btn {
+  width: 100%;
+  justify-content: center;
+  min-height: 38px;
+  padding: 0.45rem 0.85rem;
+  font-size: 0.82rem;
+}
+
+/* ── Selos Únicos por Tier (SVG + Paletas) ── */
+.tp-seal-emblem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  flex-shrink: 0;
+}
+
+.tp-seal-svg {
+  width: 22px;
+  height: 22px;
+  display: block;
+}
+
+.tp-seal-svg * {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.tp-seal-owner {
+  color: #facc15;
+  background: rgba(0, 229, 176, 0.12);
+  border-color: rgba(250, 204, 21, 0.42);
+}
+
+.tp-seal-legend {
+  color: #f5c451;
+  background: rgba(245, 196, 81, 0.12);
+  border-color: rgba(245, 196, 81, 0.42);
+}
+
+.tp-seal-founder {
+  color: #fb923c;
+  background: rgba(251, 146, 60, 0.12);
+  border-color: rgba(251, 146, 60, 0.4);
+}
+
+.tp-seal-guardian {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.11);
+  border-color: rgba(56, 189, 248, 0.35);
+}
+
+.tp-seal-builder {
+  color: #60a5fa;
+  background: rgba(96, 165, 250, 0.11);
+  border-color: rgba(96, 165, 250, 0.34);
+}
+
+.tp-seal-dev {
+  color: #c084fc;
+  background: rgba(192, 132, 252, 0.11);
+  border-color: rgba(192, 132, 252, 0.34);
+}
+
+.tp-seal-booster {
+  color: #2dd4bf;
+  background: rgba(45, 212, 191, 0.1);
+  border-color: rgba(45, 212, 191, 0.28);
+}
+
+.tp-seal-spark {
+  color: #fde047;
+  background: rgba(250, 204, 21, 0.09);
+  border-color: rgba(250, 204, 21, 0.26);
+}
+
+.tp-seal-supporter {
+  color: #a7f3d0;
+  background: rgba(167, 243, 208, 0.09);
+  border-color: rgba(167, 243, 208, 0.24);
+}
+
+/* Cores dos rótulos e bordas sutis por tier */
+.sponsor-card[data-tier='owner'] {
+  background: linear-gradient(155deg, rgba(0, 229, 176, 0.09) 0%, var(--bg-surface) 58%, rgba(250, 204, 21, 0.06) 100%);
+  border-color: rgba(0, 229, 176, 0.45);
+  box-shadow: 0 8px 24px -14px rgba(0, 229, 176, 0.42);
+}
+
+.sponsor-card[data-tier='owner'] .sponsor-avatar {
+  border-color: #00e5b0;
+}
+
+.sponsor-card[data-tier='owner'] .sponsor-tier-label {
+  color: #5eead4;
+}
+
+.sponsor-card[data-tier='legend'] {
+  background: linear-gradient(155deg, rgba(245, 196, 81, 0.11) 0%, var(--bg-surface) 62%);
+  border-color: rgba(245, 196, 81, 0.45);
+  box-shadow: 0 8px 26px -14px rgba(245, 196, 81, 0.42);
+}
+
+.sponsor-card[data-tier='legend'] .sponsor-avatar {
+  border-color: #f5c451;
+}
+
+.sponsor-card[data-tier='legend'] .sponsor-tier-label {
+  color: #f5c451;
+}
+
+.sponsor-card[data-tier='founder'] {
+  background: linear-gradient(155deg, rgba(251, 146, 60, 0.1) 0%, var(--bg-surface) 62%);
+  border-color: rgba(251, 146, 60, 0.44);
+  box-shadow: 0 8px 24px -14px rgba(251, 146, 60, 0.38);
+}
+
+.sponsor-card[data-tier='founder'] .sponsor-avatar {
+  border-color: #fb923c;
+}
+
+.sponsor-card[data-tier='founder'] .sponsor-tier-label {
+  color: #fdba74;
+}
+
+.sponsor-card[data-tier='guardian']:hover {
+  border-color: #38bdf8;
+}
+
+.sponsor-card[data-tier='guardian'] .sponsor-tier-label {
+  color: #7dd3fc;
+}
+
+.sponsor-card[data-tier='builder']:hover {
+  border-color: #60a5fa;
+}
+
+.sponsor-card[data-tier='builder'] .sponsor-tier-label {
+  color: #93c5fd;
+}
+
+.sponsor-card[data-tier='dev']:hover {
+  border-color: #c084fc;
+}
+
+.sponsor-card[data-tier='dev'] .sponsor-tier-label {
+  color: #d8b4fe;
+}
+
+.sponsor-card[data-tier='spark'] .sponsor-tier-label {
+  color: #fde047;
+}
+
+/* Brilho diagonal animado nos cards caros (Legado / Fundador) e no card do Dono */
+.sponsor-card[data-motion='card']::after {
+  content: '';
+  position: absolute;
+  inset: -40% -60%;
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.08) 49%,
+    rgba(255, 255, 255, 0.02) 56%,
+    transparent 64%
+  );
+  transform: translateX(-65%);
+  pointer-events: none;
+  z-index: 0;
+  animation: tpCardSheen 5.2s var(--ease) infinite;
+}
+
+.sponsor-card[data-tier='legend']::after {
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(245, 196, 81, 0.14) 50%,
+    transparent 64%
+  );
+  animation-duration: 4.6s;
+}
+
+.sponsor-card[data-tier='founder']::after {
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(251, 146, 60, 0.13) 50%,
+    transparent 64%
+  );
+  animation-duration: 5s;
+}
+
+.sponsor-card[data-tier='owner']::after {
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(0, 229, 176, 0.12) 50%,
+    transparent 64%
+  );
+  animation-duration: 5.8s;
+}
+
+/* Animacoes graduadas nos selos SVG */
+@keyframes tpCardSheen {
+  0%, 55% { transform: translateX(-68%); opacity: 0; }
+  65% { opacity: 1; }
+  100% { transform: translateX(68%); opacity: 0; }
+}
+
+@keyframes tpSealOwnerFloat {
+  0%, 100% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 0 rgba(250, 204, 21, 0)); }
+  50% { transform: translateY(-1.5px) scale(1.06); filter: drop-shadow(0 0 5px rgba(250, 204, 21, 0.55)); }
+}
+
+@keyframes tpSealSpinSlow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes tpSealPulseGlow {
+  0%, 100% { transform: scale(1); opacity: 0.92; filter: drop-shadow(0 0 0 rgba(245, 196, 81, 0)); }
+  50% { transform: scale(1.07); opacity: 1; filter: drop-shadow(0 0 5px rgba(245, 196, 81, 0.5)); }
+}
+
+@keyframes tpSealBeam {
+  0%, 100% { opacity: 0.55; transform: scaleY(0.92); }
+  50% { opacity: 1; transform: scaleY(1.06); }
+}
+
+@keyframes tpSealOrbit {
+  0% { transform: rotate(0deg); opacity: 0.72; }
+  50% { opacity: 1; }
+  100% { transform: rotate(360deg); opacity: 0.72; }
+}
+
+@keyframes tpSealShieldPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+@keyframes tpSealCursor {
+  0%, 45% { opacity: 1; }
+  50%, 95% { opacity: 0.35; }
+  100% { opacity: 1; }
+}
+
+@keyframes tpSealBoost {
+  0%, 100% { transform: translateY(0); opacity: 0.82; }
+  50% { transform: translateY(-1.6px); opacity: 1; }
+}
+
+@keyframes tpSealSpark {
+  0%, 72%, 100% { transform: scale(1); opacity: 0.88; }
+  84% { transform: scale(1.09); opacity: 1; }
+}
+
+@keyframes tpSealSteam {
+  0%, 100% { transform: translateY(0); opacity: 0.45; }
+  50% { transform: translateY(-1.8px); opacity: 0.95; }
+}
+
+.tp-seal-owner .tp-seal-core {
+  animation: tpSealOwnerFloat 3.2s ease-in-out infinite;
+}
+
+.tp-seal-legend .tp-seal-orbit {
+  animation: tpSealSpinSlow 14s linear infinite;
+}
+.tp-seal-legend .tp-seal-core {
+  animation: tpSealPulseGlow 2.8s ease-in-out infinite;
+}
+
+.tp-seal-founder .tp-seal-core {
+  animation: tpSealPulseGlow 3.1s ease-in-out infinite;
+}
+.tp-seal-founder .tp-seal-beam {
+  animation: tpSealBeam 2.4s ease-in-out infinite;
+}
+
+.tp-seal-guardian .tp-seal-orbit {
+  animation: tpSealOrbit 7.5s linear infinite;
+}
+.tp-seal-guardian .tp-seal-core {
+  animation: tpSealShieldPulse 3.2s ease-in-out infinite;
+}
+
+.tp-seal-builder .tp-seal-gear {
+  animation: tpSealSpinSlow 11s linear infinite;
+}
+.tp-seal-builder .tp-seal-core {
+  animation: tpSealShieldPulse 2.9s ease-in-out infinite;
+}
+
+.tp-seal-dev .tp-seal-cursor {
+  animation: tpSealCursor 2.2s ease-in-out infinite;
+}
+
+.tp-seal-booster .tp-seal-chev-top {
+  animation: tpSealBoost 2.6s ease-in-out infinite;
+}
+.tp-seal-booster .tp-seal-chev-bot {
+  animation: tpSealBoost 2.6s ease-in-out 0.35s infinite;
+}
+
+.tp-seal-spark .tp-seal-core {
+  animation: tpSealSpark 3.4s ease-in-out infinite;
+}
+
+.tp-seal-supporter .tp-seal-steam {
+  animation: tpSealSteam 3.8s ease-in-out infinite;
+}
+.tp-seal-supporter .tp-seal-steam-2 {
+  animation-delay: 0.7s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sponsor-card[data-motion='card']::after,
+  .tp-seal-emblem svg * {
+    animation: none !important;
+  }
 }
 
 @media (max-width: 600px) {
@@ -2281,24 +2658,39 @@ tr:last-child td {
   }
 
   .sponsor-tier-box {
-    padding: 0.42rem 0.52rem;
+    padding: 0.4rem 0.5rem;
     gap: 0.3rem;
+  }
+
+  .tp-seal-emblem {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+  }
+
+  .tp-seal-svg {
+    width: 18px;
+    height: 18px;
   }
 
   .sponsor-tier-label,
   .sponsor-tier-amount {
-    font-size: 0.72rem;
+    font-size: 0.71rem;
   }
 
   .sponsor-meta {
     font-size: 0.7rem;
     text-align: center;
   }
+
+  .sponsor-contrib-link {
+    text-align: center;
+  }
 }
 
 .sponsor-tier-amount {
   font-family: 'JetBrains Mono', monospace;
-  font-size: 0.82rem;
+  font-size: 0.78rem;
   color: var(--text);
   font-weight: 700;
   flex-shrink: 0;
@@ -2336,6 +2728,12 @@ tr:last-child td {
   align-items: baseline;
   justify-content: space-between;
   gap: 0.5rem;
+}
+
+.sponsor-tier-title-row {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
 }
 
 .sponsor-tier-price {
