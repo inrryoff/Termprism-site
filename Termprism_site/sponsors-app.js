@@ -183,11 +183,14 @@
 
   // Classificacao visual e prioridade de cada tipo de contribuicao:
   // owner (topo + card + selo)
+  // maintainer (card + selo animados — pode ter varios mantenedores)
   // legend ($30+/mes) e founder ($25+ unico) -> card + selo animados
-  // guardian ($12+/mes), builder ($10+ unico), dev -> animacao bem feita so no selo
-  // booster ($5+/mes), spark ($3+ unico), supporter ($2+/mes) -> animacao leve so no selo
+  // guardian ($12+/mes), builder ($10+ unico), code, reviewer, tester -> animacao bem feita so no selo
+  // booster ($5+/mes), spark ($3+ unico), supporter ($2+/mes), docs -> animacao leve so no selo
+  // contributor (bug reports / ajuda pontual) -> selo unico SEM animacao
   function resolveSealSpec(opts) {
-    var isOwner = opts && opts.isOwner === true;
+    var devBadge = opts && typeof opts.devBadge === 'string' ? opts.devBadge.trim().toLowerCase() : '';
+    var isOwner = (opts && opts.isOwner === true) || devBadge === 'owner';
     if (isOwner) {
       return {
         rank: 'owner',
@@ -195,6 +198,16 @@
         priority: 10000,
         title: 'Criador & Dono',
         shortLabel: 'Dono'
+      };
+    }
+
+    if (devBadge === 'maintainer') {
+      return {
+        rank: 'maintainer',
+        motionLevel: 'card',
+        priority: 8000,
+        title: 'Mantenedor',
+        shortLabel: 'Mantenedor'
       };
     }
 
@@ -268,11 +281,48 @@
       };
     }
 
+    if (devBadge === 'reviewer') {
+      return {
+        rank: 'reviewer',
+        motionLevel: 'seal-medium',
+        priority: 94,
+        title: 'Revisor de Código',
+        shortLabel: 'Revisor'
+      };
+    }
+    if (devBadge === 'tester') {
+      return {
+        rank: 'tester',
+        motionLevel: 'seal-medium',
+        priority: 91,
+        title: 'Tester / QA',
+        shortLabel: 'Tester'
+      };
+    }
+    if (devBadge === 'docs') {
+      return {
+        rank: 'docs',
+        motionLevel: 'seal-light',
+        priority: 84,
+        title: 'Documentação',
+        shortLabel: 'Docs'
+      };
+    }
+    if (devBadge === 'contributor') {
+      return {
+        rank: 'contributor',
+        motionLevel: 'none',
+        priority: 60,
+        title: 'Contribuidor',
+        shortLabel: 'Contrib.'
+      };
+    }
+
     return {
       rank: 'dev',
       motionLevel: 'seal-medium',
-      priority: 90,
-      title: 'DEV Contributor',
+      priority: 96,
+      title: 'Dev / Código',
       shortLabel: 'DEV'
     };
   }
@@ -379,6 +429,97 @@
         class: 'tp-seal-core',
         stroke: 'currentColor',
         'stroke-width': 1.5,
+        'stroke-linejoin': 'round'
+      }));
+    } else if (rank === 'maintainer') {
+      svg.appendChild(svgNode('polygon', {
+        points: '14,2.5 24.5,8.5 24.5,19.5 14,25.5 3.5,19.5 3.5,8.5',
+        class: 'tp-seal-orbit',
+        stroke: 'currentColor',
+        'stroke-width': 1.35,
+        'stroke-dasharray': '7 3'
+      }));
+      svg.appendChild(svgNode('polygon', {
+        points: '14,7.5 19.5,14 14,20.5 8.5,14',
+        class: 'tp-seal-core',
+        stroke: 'currentColor',
+        'stroke-width': 1.6,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('circle', {
+        cx: 14, cy: 14, r: 2,
+        fill: 'currentColor'
+      }));
+    } else if (rank === 'reviewer') {
+      svg.appendChild(svgNode('path', {
+        d: 'M3.5 14C6 9 9.7 6.8 14 6.8C18.3 6.8 22 9 24.5 14C22 19 18.3 21.2 14 21.2C9.7 21.2 6 19 3.5 14Z',
+        class: 'tp-seal-ring',
+        stroke: 'currentColor',
+        'stroke-width': 1.45,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('circle', {
+        cx: 14, cy: 14, r: 4.5,
+        class: 'tp-seal-scan',
+        stroke: 'currentColor',
+        'stroke-width': 1.45
+      }));
+      svg.appendChild(svgNode('polyline', {
+        points: '11.8,14.1 13.3,15.6 16.5,12.2',
+        stroke: 'currentColor',
+        'stroke-width': 1.55,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+    } else if (rank === 'tester') {
+      svg.appendChild(svgNode('path', {
+        d: 'M10.5 5H17.5M11.5 5V10.2L6.8 19.2C6.1 20.6 7.1 22.2 8.7 22.2H19.3C20.9 22.2 21.9 20.6 21.2 19.2L16.5 10.2V5',
+        class: 'tp-seal-ring',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('polyline', {
+        points: '9.5,17.2 12,17.2 13.4,14.5 15,18.6 16.4,16.5 18.5,16.5',
+        class: 'tp-seal-wave',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linecap': 'round',
+        'stroke-linejoin': 'round'
+      }));
+    } else if (rank === 'docs') {
+      svg.appendChild(svgNode('path', {
+        d: 'M6 6.5H12.5C13.3 6.5 14 7.2 14 8V21.5C14 20.7 13.3 20 12.5 20H6V6.5Z',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('path', {
+        d: 'M22 6.5H15.5C14.7 6.5 14 7.2 14 8V21.5C14 20.7 14.7 20 15.5 20H22V6.5Z',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('line', {
+        x1: 17.2, y1: 11, x2: 19.8, y2: 11,
+        class: 'tp-seal-bookmark',
+        stroke: 'currentColor',
+        'stroke-width': 1.5,
+        'stroke-linecap': 'round'
+      }));
+    } else if (rank === 'contributor') {
+      svg.appendChild(svgNode('polygon', {
+        points: '14,4 23,9 23,19 14,24 5,19 5,9',
+        stroke: 'currentColor',
+        'stroke-width': 1.45,
+        'stroke-linejoin': 'round'
+      }));
+      svg.appendChild(svgNode('polyline', {
+        points: '10.5,14.2 13,16.7 17.8,11.6',
+        stroke: 'currentColor',
+        'stroke-width': 1.65,
+        'stroke-linecap': 'round',
         'stroke-linejoin': 'round'
       }));
     } else if (rank === 'dev') {
@@ -698,16 +839,46 @@
 
   var DEMO_DEVS = [
     {
+      login: 'helena_core',
+      name: 'Helena Duarte',
+      badge: 'maintainer',
+      role: 'Co-mantenedora & CI Multiplataforma',
+      highlightUrl: 'https://github.com/inrryoff/Termprism/commits/main'
+    },
+    {
       login: 'caio_shaders',
       name: 'Caio Ribeiro',
+      badge: 'code',
       role: 'Shaders Q16.16 & LUTs',
       highlightUrl: 'https://github.com/inrryoff/Termprism/commits/main'
     },
     {
-      login: 'lara_wasm',
+      login: 'marcos_review',
+      name: 'Marcos Tavares',
+      badge: 'reviewer',
+      role: 'Revisão de C11 & Segurança',
+      highlightUrl: 'https://github.com/inrryoff/Termprism/pulls'
+    },
+    {
+      login: 'lara_qa',
       name: 'Lara Nunes',
-      role: 'Build WASM & Testes CLI',
+      badge: 'tester',
+      role: 'Testes Termux, Android & WASM',
+      highlightUrl: 'https://github.com/inrryoff/Termprism/actions'
+    },
+    {
+      login: 'gabriel_docs',
+      name: 'Gabriel Mota',
+      badge: 'docs',
+      role: 'Guia de Uso & Exemplos CLI',
       highlightUrl: 'https://github.com/inrryoff/Termprism/commits/main'
+    },
+    {
+      login: 'nina_issue',
+      name: 'Nina Campos',
+      badge: 'contributor',
+      role: 'Bug Report #42 · Fallback TrueColor',
+      highlightUrl: 'https://github.com/inrryoff/Termprism/issues'
     }
   ];
 
@@ -820,6 +991,7 @@
           amountUsd: 0,
           isOneTime: false,
           createdAt: '',
+          devBadge: '',
           devRole: '',
           highlightUrl: ''
         };
@@ -832,7 +1004,12 @@
       if (!c || typeof c !== 'object') return;
       var entry = upsert(c.login || 'dev');
       entry.isContributor = true;
-      if (c.badge === 'owner') entry.isOwner = true;
+      if (typeof c.badge === 'string' && c.badge.trim()) {
+        entry.devBadge = c.badge.trim().toLowerCase();
+        if (entry.devBadge === 'owner') entry.isOwner = true;
+      } else {
+        entry.devBadge = entry.isOwner ? 'owner' : 'code';
+      }
       if (typeof c.name === 'string' && c.name.trim()) entry.name = c.name.trim();
       if (typeof c.avatarUrl === 'string' && c.avatarUrl.trim()) entry.avatarUrl = c.avatarUrl.trim();
       if (typeof c.profileUrl === 'string' && c.profileUrl.trim()) entry.profileUrl = c.profileUrl.trim();

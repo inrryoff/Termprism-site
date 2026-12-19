@@ -2367,6 +2367,36 @@ tr:last-child td {
   border-color: rgba(192, 132, 252, 0.34);
 }
 
+.tp-seal-maintainer {
+  color: #2dd4bf;
+  background: rgba(0, 229, 176, 0.12);
+  border-color: rgba(45, 212, 191, 0.42);
+}
+
+.tp-seal-reviewer {
+  color: #38bdf8;
+  background: rgba(56, 189, 248, 0.11);
+  border-color: rgba(56, 189, 248, 0.34);
+}
+
+.tp-seal-tester {
+  color: #4ade80;
+  background: rgba(74, 222, 128, 0.11);
+  border-color: rgba(74, 222, 128, 0.34);
+}
+
+.tp-seal-docs {
+  color: #fbbf24;
+  background: rgba(251, 191, 36, 0.1);
+  border-color: rgba(251, 191, 36, 0.28);
+}
+
+.tp-seal-contributor {
+  color: #94a3b8;
+  background: rgba(148, 163, 184, 0.08);
+  border-color: rgba(148, 163, 184, 0.24);
+}
+
 .tp-seal-booster {
   color: #2dd4bf;
   background: rgba(45, 212, 191, 0.1);
@@ -2397,6 +2427,20 @@ tr:last-child td {
 }
 
 .sponsor-card[data-tier='owner'] .sponsor-tier-label {
+  color: #5eead4;
+}
+
+.sponsor-card[data-tier='maintainer'] {
+  background: linear-gradient(155deg, rgba(45, 212, 191, 0.08) 0%, var(--bg-surface) 62%);
+  border-color: rgba(45, 212, 191, 0.4);
+  box-shadow: 0 8px 22px -14px rgba(45, 212, 191, 0.36);
+}
+
+.sponsor-card[data-tier='maintainer'] .sponsor-avatar {
+  border-color: #2dd4bf;
+}
+
+.sponsor-card[data-tier='maintainer'] .sponsor-tier-label {
   color: #5eead4;
 }
 
@@ -2452,11 +2496,35 @@ tr:last-child td {
   color: #d8b4fe;
 }
 
+.sponsor-card[data-tier='reviewer']:hover {
+  border-color: #38bdf8;
+}
+
+.sponsor-card[data-tier='reviewer'] .sponsor-tier-label {
+  color: #7dd3fc;
+}
+
+.sponsor-card[data-tier='tester']:hover {
+  border-color: #4ade80;
+}
+
+.sponsor-card[data-tier='tester'] .sponsor-tier-label {
+  color: #86efac;
+}
+
+.sponsor-card[data-tier='docs'] .sponsor-tier-label {
+  color: #fcd34d;
+}
+
+.sponsor-card[data-tier='contributor'] .sponsor-tier-label {
+  color: #cbd5e1;
+}
+
 .sponsor-card[data-tier='spark'] .sponsor-tier-label {
   color: #fde047;
 }
 
-/* Brilho diagonal animado nos cards caros (Legado / Fundador) e no card do Dono */
+/* Brilho diagonal animado nos cards caros (Legado / Fundador), Dono e Mantenedor */
 .sponsor-card[data-motion='card']::after {
   content: '';
   position: absolute;
@@ -2502,6 +2570,16 @@ tr:last-child td {
     transparent 64%
   );
   animation-duration: 5.8s;
+}
+
+.sponsor-card[data-tier='maintainer']::after {
+  background: linear-gradient(
+    112deg,
+    transparent 38%,
+    rgba(45, 212, 191, 0.1) 50%,
+    transparent 64%
+  );
+  animation-duration: 6.4s;
 }
 
 /* Animacoes graduadas nos selos SVG */
@@ -2567,6 +2645,13 @@ tr:last-child td {
   animation: tpSealOwnerFloat 3.2s ease-in-out infinite;
 }
 
+.tp-seal-maintainer .tp-seal-orbit {
+  animation: tpSealSpinSlow 16s linear infinite;
+}
+.tp-seal-maintainer .tp-seal-core {
+  animation: tpSealShieldPulse 3s ease-in-out infinite;
+}
+
 .tp-seal-legend .tp-seal-orbit {
   animation: tpSealSpinSlow 14s linear infinite;
 }
@@ -2597,6 +2682,23 @@ tr:last-child td {
 
 .tp-seal-dev .tp-seal-cursor {
   animation: tpSealCursor 2.2s ease-in-out infinite;
+}
+
+.tp-seal-reviewer .tp-seal-scan {
+  animation: tpSealShieldPulse 2.9s ease-in-out infinite;
+}
+
+.tp-seal-tester .tp-seal-wave {
+  animation: tpSealBoost 2.4s ease-in-out infinite;
+}
+
+.tp-seal-docs .tp-seal-bookmark {
+  animation: tpSealSpark 4s ease-in-out infinite;
+}
+
+/* Selo de contribuidor pontual (bug reports/sugestoes): estatico sem animacao */
+.tp-seal-contributor svg * {
+  animation: none !important;
 }
 
 .tp-seal-booster .tp-seal-chev-top {

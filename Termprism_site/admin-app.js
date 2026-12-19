@@ -2,6 +2,16 @@
   'use strict';
 
   var OWNER_HANDLE = 'inrryoff';
+  var BADGE_META = {
+    owner: { label: 'Criador & Dono', defaultRole: 'Criador & Mantenedor' },
+    maintainer: { label: 'Mantenedor', defaultRole: 'Mantenedor do Projeto' },
+    code: { label: 'Dev / Código', defaultRole: 'Desenvolvimento & Código' },
+    reviewer: { label: 'Revisor', defaultRole: 'Revisão de Código & PRs' },
+    tester: { label: 'Tester / QA', defaultRole: 'Testes & Qualidade' },
+    docs: { label: 'Documentação', defaultRole: 'Documentação & Guias' },
+    contributor: { label: 'Contribuidor (sem animação)', defaultRole: 'Bug Reports & Sugestões' }
+  };
+
   var gateEl = document.getElementById('admin-gate');
   var gateMsgEl = document.getElementById('admin-gate-msg');
   var workspaceEl = document.getElementById('admin-workspace');
@@ -12,6 +22,7 @@
   var simBannerCheck = document.getElementById('admin-sim-banner');
   var openSimLink = document.getElementById('admin-open-sim');
   var form = document.getElementById('admin-contrib-form');
+  var badgeSelect = document.getElementById('contrib-badge');
   var listEl = document.getElementById('admin-contrib-list');
   var feedbackEl = document.getElementById('admin-feedback');
   var copyJsonBtn = document.getElementById('admin-copy-json');
@@ -37,6 +48,13 @@
     return fallback;
   }
 
+  function normalizeBadge(raw, login) {
+    if (typeof raw === 'string' && BADGE_META[raw]) return raw;
+    if (raw === 'dev') return 'code';
+    if (typeof login === 'string' && login.trim().toLowerCase() === OWNER_HANDLE) return 'owner';
+    return 'code';
+  }
+
   function isOwner() {
     var user = window.tpAuth && typeof window.tpAuth.getUser === 'function' ? window.tpAuth.getUser() : null;
     if (!user || typeof user.handle !== 'string') return false;
@@ -48,7 +66,7 @@
     feedbackEl.textContent = msg;
     window.setTimeout(function () {
       if (feedbackEl.textContent === msg) feedbackEl.textContent = '';
-    }, 2800);
+    }, 3200);
   }
 
   function updateSimLink() {
@@ -57,7 +75,7 @@
     if (!Number.isFinite(n) || n < 1) n = 1;
     if (n > 24) n = 24;
     if (simCountInput) simCountInput.value = String(n);
-    var url = '/patrocinadores?simular=' + n;
+    var url = 'patrocinadores.html?simular=' + n;
     if (simBannerCheck && simBannerCheck.checked) url += '&banner=1';
     openSimLink.href = url;
   }
@@ -70,6 +88,20 @@
     return JSON.stringify(payload, null, 2) + '\n';
   }
 
+  function loadIntoForm(item) {
+    if (!form || !item) return;
+    var loginEl = document.getElementById('contrib-login');
+    var nameEl = document.getElementById('contrib-name');
+    var roleEl = document.getElementById('contrib-role');
+    var urlEl = document.getElementById('contrib-url');
+    if (loginEl) loginEl.value = item.login || '';
+    if (nameEl) nameEl.value = item.name || '';
+    if (badgeSelect) badgeSelect.value = normalizeBadge(item.badge, item.login);
+    if (roleEl) roleEl.value = item.role || '';
+    if (urlEl) urlEl.value = item.highlightUrl || '';
+    if (loginEl) loginEl.focus();
+  }
+
   function renderContributorsList() {
     if (statContributors) statContributors.textContent = String(contributors.length);
     if (!listEl) return;
@@ -80,13 +112,22 @@
     }
     var frag = document.createDocumentFragment();
     contributors.forEach(function (item, idx) {
+      var badgeKey = normalizeBadge(item.badge, item.login);
+      var badgeLabel = (BADGE_META[badgeKey] && BADGE_META[badgeKey].label) || 'Dev / Código';
+
       var row = el('div', 'admin-contrib-row');
       var info = el('div', 'admin-contrib-info');
       info.appendChild(el('strong', '', item.name + ' (@' + item.login + ')'));
-      info.appendChild(el('span', 'sponsors-wall-sub', item.role));
+      info.appendChild(el('span', 'sponsors-wall-sub', badgeLabel + ' · ' + (item.role || '')));
       row.appendChild(info);
 
       var actions = el('div', 'admin-contrib-actions');
+      var editBtn = el('button', 'tool-btn', 'Editar');
+      editBtn.type = 'button';
+      editBtn.addEventListener('click', function () {
+        loadIntoForm(item);
+      });
+
       var upBtn = el('button', 'tool-btn', '↑');
       upBtn.type = 'button';
       upBtn.disabled = idx === 0;
@@ -106,6 +147,7 @@
         showFeedback('Contribuidor removido da prévia. Baixe o JSON para salvar no GitHub.');
       });
 
+      actions.appendChild(editBtn);
       actions.appendChild(upBtn);
       actions.appendChild(rmBtn);
       row.appendChild(actions);
@@ -143,16 +185,15 @@
       ev.preventDefault();
       var rawLogin = (document.getElementById('contrib-login').value || '').trim().replace(/^@/, '');
       var rawName = (document.getElementById('contrib-name').value || '').trim();
+      var rawBadge = badgeSelect ? badgeSelect.value : 'code';
+      var badgeKey = normalizeBadge(rawBadge, rawLogin);
       var rawRole = (document.getElementById('contrib-role').value || '').trim();
       var rawUrl = (document.getElementById('contrib-url').value || '').trim();
       if (!rawLogin || !/^[A-Za-z0-9-]+$/.test(rawLogin)) {
         showFeedback('Informe um @login válido do GitHub (letras, números e hífen).');
         return;
       }
-      if (!rawRole) {
-        showFeedback('Informe o papel ou área de contribuição.');
-        return;
-      }
+      var finalRole = rawRole || (BADGE_META[badgeKey] ? BADGE_META[badgeKey].defaultRole : 'Contribuição');
       var safeHighlight = rawUrl ? safeHttpsUrl(rawUrl, '') : '';
       if (rawUrl && !safeHighlight) {
         showFeedback('O link opcional precisa começar com https://');
@@ -161,7 +202,8 @@
       var entry = {
         login: rawLogin,
         name: rawName || rawLogin,
-        role: rawRole,
+        badge: badgeKey,
+        role: finalRole,
         avatarUrl: 'https://github.com/' + encodeURIComponent(rawLogin) + '.png?size=96',
         profileUrl: 'https://github.com/' + encodeURIComponent(rawLogin),
         highlightUrl: safeHighlight
@@ -172,8 +214,9 @@
       if (existingIdx >= 0) contributors[existingIdx] = entry;
       else contributors.push(entry);
       form.reset();
+      if (badgeSelect) badgeSelect.value = 'code';
       renderContributorsList();
-      showFeedback('Lista atualizada! Clique em "Baixar contributors.json" e faça commit no GitHub.');
+      showFeedback('Lista atualizada com selo "' + BADGE_META[badgeKey].label + '"! Baixe ou copie o JSON.');
     });
   }
 
