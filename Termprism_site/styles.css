@@ -4821,3 +4821,55 @@ body {
   }
 }
 /* ── Fim Round 4 ── */
+
+/* ── Round 6: WebGL Prism Backdrop ── */
+#tp-webgl-bg {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+html.tp-webgl-active body {
+  background: transparent;
+}
+
+html.tp-webgl-active main,
+html.tp-webgl-active .site-footer {
+  position: relative;
+  z-index: 1;
+}
+
+/* Leve transparência para o shader WebGL brilhar suavemente sem backdrop-filter */
+html.tp-webgl-active .bento-card,
+html.tp-webgl-active .story-card,
+html.tp-webgl-active .table-wrap,
+html.tp-webgl-active .sandbox-shell,
+html.tp-webgl-active .code-panel,
+html.tp-webgl-active .route-card,
+html.tp-webgl-active .catalog-card,
+html.tp-webgl-active .diagram-card,
+html.tp-webgl-active .admin-panel-card,
+html.tp-webgl-active .admin-stat-card,
+html.tp-webgl-active .sponsor-invite-card,
+html.tp-webgl-active .sponsor-embed-card,
+html.tp-webgl-active .sponsor-iframe-card,
+html.tp-webgl-active .sponsor-consent-gate {
+  background: linear-gradient(160deg, rgba(18, 22, 32, 0.78) 0%, rgba(10, 13, 20, 0.84) 100%);
+}
+
+html.tp-webgl-active .gallery-card {
+  background: linear-gradient(165deg, rgba(18, 22, 32, 0.82) 0%, rgba(11, 14, 21, 0.88) 100%);
+}
+
+html.tp-webgl-active .metrics-strip {
+  background: rgba(10, 13, 20, 0.62);
+}
+
+html.tp-webgl-active .site-footer {
+  background: rgba(8, 9, 13, 0.72);
+}
+/* ── Fim Round 6 ── */
