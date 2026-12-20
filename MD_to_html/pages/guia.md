@@ -1,6 +1,6 @@
 ---
 title: Guia de Contribuição
-description: Passo a passo prático para compilar, testar e contribuir com código, shaders, presets e documentação no Termprism.
+description: Passo a passo prático para compilar com Make e sanitizers, rodar testes, criar shaders, presets e enviar Pull Requests no Termprism.
 kicker: Para Desenvolvedores
 slug: guia
 nav: guia

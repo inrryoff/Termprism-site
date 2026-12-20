@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://firestore.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
-  <title>Arquitetura — Termprism</title>
+  <title>Arquitetura do Motor C99 e WASM — Termprism</title>
   <meta name="description" content="Veja a esteira de build e testes, os fluxos de execução Buffered, Stream e WebAssembly e a estrutura atual de pastas do Termprism." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
   <meta name="googlebot" content="index, follow, max-image-preview:large" />
@@ -12,12 +12,12 @@
   <meta property="og:site_name" content="Termprism" />
   <meta property="og:type" content="article" />
   <meta property="og:locale" content="pt_BR" />
-  <meta property="og:title" content="Arquitetura — Termprism" />
+  <meta property="og:title" content="Arquitetura do Motor C99 e WASM — Termprism" />
   <meta property="og:description" content="Veja a esteira de build e testes, os fluxos de execução Buffered, Stream e WebAssembly e a estrutura atual de pastas do Termprism." />
   <meta property="og:url" content="https://termprism.web.app/arquitetura" />
   <meta property="og:image" content="https://termprism-assets.web.app/hero-prism.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="Arquitetura — Termprism" />
+  <meta name="twitter:title" content="Arquitetura do Motor C99 e WASM — Termprism" />
   <meta name="twitter:description" content="Veja a esteira de build e testes, os fluxos de execução Buffered, Stream e WebAssembly e a estrutura atual de pastas do Termprism." />
   <meta name="twitter:image" content="https://termprism-assets.web.app/hero-prism.jpg" />
   <script type="application/ld+json">
@@ -41,10 +41,9 @@
   <link rel="apple-touch-icon" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://avatars.githubusercontent.com" />
-  <link id="gfonts-css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261220a" />
+  <link id="gfonts-css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=optional" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261220d" />
   <script src="auth-config.js?v=20261219c" defer></script>
   <script src="auth.js?v=20261219s" defer></script>
 </head>
@@ -172,10 +171,10 @@
             </svg>
           </div>
           <div class="diagram-legend">
-            <span><i class="legend-dot" style="background:#38bdf8"></i>Código-fonte e Markdown</span>
-            <span><i class="legend-dot" style="background:#4ade80"></i>Build estático zero overhead</span>
-            <span><i class="legend-dot" style="background:#fbbf24"></i>Checks e sanitizers</span>
-            <span><i class="legend-dot" style="background:#2dd4bf"></i>Entrega com URLs limpas</span>
+            <span><i class="legend-dot legend-dot-sky"></i>Código-fonte e Markdown</span>
+            <span><i class="legend-dot legend-dot-green"></i>Build estático zero overhead</span>
+            <span><i class="legend-dot legend-dot-amber"></i>Checks e sanitizers</span>
+            <span><i class="legend-dot legend-dot-teal"></i>Entrega com URLs limpas</span>
           </div>
         </article>
 
@@ -343,7 +342,7 @@
   </footer>
 
   <script src="consent.js?v=20261219c" defer></script>
-  <script src="app.js?v=20261219w" defer></script>
-  <script src="webgl-bg.js?v=20261220b" defer></script>
+  <script src="app.js?v=20261220d" defer></script>
+  <script src="webgl-bg.js?v=20261220d" defer></script>
 </body>
 </html>

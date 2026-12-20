@@ -1608,9 +1608,9 @@
     }
   });
 
-  if (window.tpContributorsStore && typeof window.tpContributorsStore.subscribeContributors === 'function') {
-    unsubscribeFirestore = window.tpContributorsStore.subscribeContributors(
-      function (fsList) {
+  if (window.tpContributorsStore && typeof window.tpContributorsStore.listContributors === 'function') {
+    window.tpContributorsStore.listContributors()
+      .then(function (fsList) {
         var normalized = Array.isArray(fsList) ? fsList : [];
         var sig = contribListSignature(normalized);
         if (sig === lastFirestoreSig) return;
@@ -1618,16 +1618,9 @@
         firestoreContributors = normalized;
         renderMural();
         saveMuralCache();
-      },
-      function () {
+      })
+      .catch(function () {
         // Fallback silently to contributors.json if Firestore is unavailable
-      }
-    );
-    window.addEventListener('pagehide', function () {
-      if (typeof unsubscribeFirestore === 'function') {
-        unsubscribeFirestore();
-        unsubscribeFirestore = null;
-      }
-    });
+      });
   }
 })();

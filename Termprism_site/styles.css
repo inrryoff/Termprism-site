@@ -1604,6 +1604,11 @@ tr:last-child td {
   display: inline-block;
 }
 
+.legend-dot-sky { background: #38bdf8; }
+.legend-dot-green { background: #4ade80; }
+.legend-dot-amber { background: #fbbf24; }
+.legend-dot-teal { background: #2dd4bf; }
+
 /* ── Árvores de Estrutura ── */
 .tree-grid {
   display: grid;
@@ -1979,6 +1984,7 @@ tr:last-child td {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
   gap: 0.9rem;
+  min-height: 360px;
 }
 
 @media (max-width: 600px) {
@@ -3137,6 +3143,7 @@ tr:last-child td {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 1rem;
+  min-height: 440px;
 }
 
 .sponsor-tier-card {
@@ -4192,7 +4199,6 @@ tr:last-child td {
   background: rgba(153, 246, 228, 0.8);
   opacity: 0;
   animation: tpMoteFloat 6.8s ease-in-out infinite;
-  will-change: transform, opacity;
 }
 .tp-mote-1 { left: 18%; top: 72%; animation-delay: 0s; }
 .tp-mote-2 { left: 42%; top: 58%; background: #c4b5fd; animation-delay: 1.4s; }
@@ -5036,3 +5042,22 @@ html.tp-webgl-active .site-footer {
   background: rgba(2, 4, 6, 0.72);
 }
 /* ── Fim Round 8 ── */
+
+/* ── PageSpeed: off-screen rendering optimization for large GIF catalog ── */
+#gif-catalog-grid .gallery-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 280px;
+}
+#gif-catalog-grid .gallery-card-compact {
+  contain-intrinsic-size: auto 250px;
+}
+
+/* ── PageSpeed: stable viewport layout & zero footer jump ── */
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+body > main {
+  flex: 1 0 auto;
+}

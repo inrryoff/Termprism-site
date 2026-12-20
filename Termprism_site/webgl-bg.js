@@ -196,12 +196,12 @@
 
   if (!initPipeline()) return;
 
-  var vw = window.innerWidth || 1280;
-  var vh = window.innerHeight || 720;
-  var isMobile = vw <= 768 || isCoarse;
+  var vw = 1280;
+  var vh = 720;
+  var isMobile = isCoarse;
   var intensity = isSimPage ? 0.68 : 1.0;
 
-  var targetScroll = window.scrollY || 0;
+  var targetScroll = 0;
   var smoothScroll = targetScroll;
   var targetPx = 0.5;
   var targetPy = 0.55;
@@ -236,7 +236,8 @@
     var scale = baseScale * dynScale;
     var maxW = isMobile ? 480 : 1024;
     var cw = Math.max(128, Math.min(maxW, Math.round(vw * scale)));
-    var ch = Math.max(96, Math.round(cw * (vh / Math.max(1, vw))));
+    var maxH = isMobile ? 960 : 1024;
+    var ch = Math.max(96, Math.min(maxH, Math.round(cw * (vh / Math.max(1, vw)))));
 
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
@@ -336,8 +337,12 @@
 
   document.body.insertBefore(canvas, document.body.firstChild);
   document.documentElement.classList.add('tp-webgl-active');
-  resize();
-  drawFrame(performance.now());
+  window.requestAnimationFrame(function () {
+    targetScroll = window.scrollY || 0;
+    smoothScroll = targetScroll;
+    resize();
+    drawFrame(performance.now());
+  });
 
   var resizeTimer = 0;
   window.addEventListener('resize', function () {

@@ -3,7 +3,13 @@
 
   const gfontsLink = document.getElementById('gfonts-css');
   if (gfontsLink && gfontsLink.media !== 'all') {
-    gfontsLink.media = 'all';
+    const activateFonts = () => { gfontsLink.media = 'all'; };
+    if (gfontsLink.sheet) {
+      activateFonts();
+    } else {
+      gfontsLink.addEventListener('load', activateFonts, { once: true });
+      window.setTimeout(activateFonts, 1200);
+    }
   }
 
   function initMobileNav() {

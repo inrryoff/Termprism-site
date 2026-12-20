@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://firestore.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>Guia de Contribuição — Termprism</title>
-  <meta name="description" content="Passo a passo prático para compilar, testar e contribuir com código, shaders, presets e documentação no Termprism." />
+  <meta name="description" content="Passo a passo prático para compilar com Make e sanitizers, rodar testes, criar shaders, presets e enviar Pull Requests no Termprism." />
   <meta property="og:title" content="Guia de Contribuição — Termprism" />
-  <meta property="og:description" content="Passo a passo prático para compilar, testar e contribuir com código, shaders, presets e documentação no Termprism." />
+  <meta property="og:description" content="Passo a passo prático para compilar com Make e sanitizers, rodar testes, criar shaders, presets e enviar Pull Requests no Termprism." />
   <meta name="author" content="inrryoff" />
   <meta name="google-site-verification" content="SRzSVXjbUj6BCx2jlhCP47exploEszjzCAJHDdJ9QWM" />
   <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -21,7 +21,7 @@
   <meta property="og:image" content="https://termprism-assets.web.app/hero-prism.jpg" />
   <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Guia de Contribuição — Termprism" />
-  <meta name="twitter:description" content="Passo a passo prático para compilar, testar e contribuir com código, shaders, presets e documentação no Termprism." />
+  <meta name="twitter:description" content="Passo a passo prático para compilar com Make e sanitizers, rodar testes, criar shaders, presets e enviar Pull Requests no Termprism." />
   <meta name="twitter:image" content="https://termprism-assets.web.app/hero-prism.jpg" />
   <script type="application/ld+json">
   {
@@ -29,7 +29,7 @@
     "@type": "TechArticle",
     "headline": "Guia de Contribuição",
     "url": "https://termprism.web.app/guia",
-    "description": "Passo a passo prático para compilar, testar e contribuir com código, shaders, presets e documentação no Termprism.",
+    "description": "Passo a passo prático para compilar com Make e sanitizers, rodar testes, criar shaders, presets e enviar Pull Requests no Termprism.",
     "author": { "@type": "Person", "name": "inrryoff" }
   }
   </script>
@@ -38,10 +38,9 @@
   <link rel="apple-touch-icon" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link rel="preconnect" href="https://avatars.githubusercontent.com" />
-  <link id="gfonts-css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
-  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261220a" />
+  <link id="gfonts-css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=optional" rel="stylesheet" media="print" />
+  <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=optional" rel="stylesheet" /></noscript>
+  <link rel="stylesheet" href="styles.css?v=20261220d" />
   <script src="auth-config.js?v=20261219c" defer></script>
   <script src="auth.js?v=20261219s" defer></script>
 </head>
@@ -93,7 +92,7 @@
       <div class="container">
         <div class="kicker">Para Desenvolvedores</div>
         <h1 class="page-title">Guia de Contribuição</h1>
-        <p class="page-desc">Passo a passo prático para compilar, testar e contribuir com código, shaders, presets e documentação no Termprism.</p>
+        <p class="page-desc">Passo a passo prático para compilar com Make e sanitizers, rodar testes, criar shaders, presets e enviar Pull Requests no Termprism.</p>
       </div>
     </section>
 
@@ -143,7 +142,7 @@ make test WERROR=1</code></pre>
   </footer>
 
   <script src="consent.js?v=20261219c" defer></script>
-  <script src="app.js?v=20261219w" defer></script>
-  <script src="webgl-bg.js?v=20261220b" defer></script>
+  <script src="app.js?v=20261220d" defer></script>
+  <script src="webgl-bg.js?v=20261220d" defer></script>
 </body>
 </html>

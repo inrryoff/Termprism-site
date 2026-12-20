@@ -2,7 +2,13 @@ import { assetUrl } from './assets-config.js';
 
 const gfontsLink = document.getElementById('gfonts-css');
 if (gfontsLink && gfontsLink.media !== 'all') {
-  gfontsLink.media = 'all';
+  const activateFonts = () => { gfontsLink.media = 'all'; };
+  if (gfontsLink.sheet) {
+    activateFonts();
+  } else {
+    gfontsLink.addEventListener('load', activateFonts, { once: true });
+    window.setTimeout(activateFonts, 1200);
+  }
 }
 
 const SHOWCASE_GIFS = [
@@ -11,6 +17,8 @@ const SHOWCASE_GIFS = [
     title: 'Termprism Principal · Waves + Cyberpunk',
     subtitle: 'Entrada procedural caractere a caractere em ponto fixo Q16.16',
     cli: 'cat banner.txt | tprism -e waves --preset cyberpunk',
+    width: 640,
+    height: 214,
     src: assetUrl('gifs/showcase-hero.gif')
   },
   {
@@ -19,6 +27,8 @@ const SHOWCASE_GIFS = [
     subtitle: 'Paletas senoidais e gradientes duplos calibrados',
     cli: 'tprism banner.txt --preset matrix',
     simUrl: 'simulador.html?preset=matrix&reveal=none',
+    width: 720,
+    height: 240,
     src: assetUrl('gifs/showcase-presets.gif')
   },
   {
@@ -27,6 +37,8 @@ const SHOWCASE_GIFS = [
     subtitle: 'Ciclos determinísticos em tempo virtual monotônico',
     cli: 'tprism banner.txt -wr -R -s 2.5',
     simUrl: 'simulador.html?preset=cyberpunk&reveal=decrypt&wr=1&speed=2.5',
+    width: 720,
+    height: 240,
     src: assetUrl('gifs/showcase-reveal.gif')
   }
 ];
@@ -131,11 +143,28 @@ const lbCopyBtn = document.getElementById('lb-copy-btn');
 const lbDownloadBtn = document.getElementById('lb-download-btn');
 const lbTryBtn = document.getElementById('lb-try-btn');
 
-function openLightbox({ title, meta, desc, src, cli, simUrl }) {
+function closeLightbox() {
+  lbModal.hidden = true;
+  lbImg.removeAttribute('src');
+  lbImg.alt = '';
+}
+
+function openLightbox({ title, meta, desc, src, width, height, cli, simUrl }) {
   lbTitle.textContent = title || '';
   lbMeta.textContent = meta || '';
   lbDesc.textContent = desc || cli || '';
-  lbImg.src = src || '';
+  if (width && height) {
+    lbImg.width = width;
+    lbImg.height = height;
+  } else {
+    lbImg.width = 640;
+    lbImg.height = 214;
+  }
+  if (src) {
+    lbImg.src = src;
+  } else {
+    lbImg.removeAttribute('src');
+  }
   lbImg.alt = title || '';
   lbDownloadBtn.href = src || '#';
   if (lbTryBtn) {
@@ -185,7 +214,7 @@ function makeCopyBtn(text, label = 'Copiar CLI') {
 
 function renderShowcases() {
   showcaseGrid.textContent = '';
-  for (const item of SHOWCASE_GIFS) {
+  SHOWCASE_GIFS.forEach((item, idx) => {
     const card = el('article', 'gallery-card');
     const mediaBtn = el('button', 'gallery-media-btn');
     mediaBtn.type = 'button';
@@ -193,7 +222,14 @@ function renderShowcases() {
     const img = el('img', '');
     img.src = item.src;
     img.alt = item.title;
-    img.loading = 'lazy';
+    img.width = item.width || 640;
+    img.height = item.height || 214;
+    if (idx === 0) {
+      img.loading = 'eager';
+      img.fetchPriority = 'high';
+    } else {
+      img.loading = 'lazy';
+    }
     img.decoding = 'async';
     mediaBtn.appendChild(img);
     mediaBtn.addEventListener('click', () => openLightbox({
@@ -201,6 +237,8 @@ function renderShowcases() {
       meta: 'Destaque',
       desc: item.subtitle,
       src: item.src,
+      width: item.width || 640,
+      height: item.height || 214,
       cli: item.cli,
       simUrl: item.simUrl
     }));
@@ -217,7 +255,7 @@ function renderShowcases() {
     body.appendChild(cliBar);
     card.append(mediaBtn, body);
     showcaseGrid.appendChild(card);
-  }
+  });
 }
 
 function renderGifCatalog() {
@@ -242,11 +280,15 @@ function renderGifCatalog() {
     const img = el('img', '');
     img.src = item.src;
     img.alt = item.name;
+    img.width = 640;
+    img.height = 214;
     img.loading = 'lazy';
     img.decoding = 'async';
     mediaBtn.appendChild(img);
     mediaBtn.addEventListener('click', () => openLightbox({
       title: item.name,
+      width: 640,
+      height: 214,
       meta: item.tag,
       desc: item.sub,
       src: item.src,
@@ -279,12 +321,16 @@ function renderImages() {
     const img = el('img', '');
     img.src = item.imageUrl;
     img.alt = item.title;
+    img.width = 960;
+    img.height = 536;
     img.loading = 'lazy';
     img.decoding = 'async';
     img.referrerPolicy = 'no-referrer';
     mediaBtn.appendChild(img);
     mediaBtn.addEventListener('click', () => openLightbox({
       title: item.title,
+      width: 960,
+      height: 536,
       meta: item.category,
       desc: item.description,
       src: item.imageUrl,
@@ -310,8 +356,12 @@ function renderImages() {
 
 document.querySelectorAll('#gif-filter-bar .seg-btn').forEach((btn) => {
   btn.addEventListener('click', () => {
-    document.querySelectorAll('#gif-filter-bar .seg-btn').forEach((b) => b.classList.remove('is-active'));
+    document.querySelectorAll('#gif-filter-bar .seg-btn').forEach((b) => {
+      b.classList.remove('is-active');
+      b.setAttribute('aria-pressed', 'false');
+    });
     btn.classList.add('is-active');
+    btn.setAttribute('aria-pressed', 'true');
     activeFilter = btn.getAttribute('data-filter') || 'all';
     renderGifCatalog();
   });
@@ -323,13 +373,13 @@ document.getElementById('gif-search-input').addEventListener('input', (e) => {
 });
 
 document.querySelectorAll('[data-close-lb]').forEach((b) =>
-  b.addEventListener('click', () => { lbModal.hidden = true; })
+  b.addEventListener('click', closeLightbox)
 );
 lbModal.addEventListener('click', (e) => {
-  if (e.target === lbModal) lbModal.hidden = true;
+  if (e.target === lbModal) closeLightbox();
 });
 window.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') lbModal.hidden = true;
+  if (e.key === 'Escape' && !lbModal.hidden) closeLightbox();
 });
 
 renderShowcases();
