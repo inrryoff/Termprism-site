@@ -3,15 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://firestore.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>Painel Admin — Termprism</title>
-  <meta name="description" content="Painel de administração local do mantenedor do Termprism para gerenciar DEV Contributors e testar simulações." />
+  <meta name="description" content="Painel administrativo do mantenedor do Termprism para gerenciar contribuidores no Firestore em tempo real." />
   <meta name="robots" content="noindex, nofollow" />
   <meta name="googlebot" content="noindex, nofollow" />
   <meta name="theme-color" content="#08090d" />
-  <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png?v=20261219m" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
-  <link rel="apple-touch-icon" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png?v=20261219m" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://avatars.githubusercontent.com" />
@@ -19,7 +19,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="styles.css?v=20261219q" />
   <script src="auth-config.js?v=20261219c" defer></script>
-  <script src="auth.js?v=20261219q" defer></script>
+  <script src="auth.js?v=20261219r" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -27,16 +27,16 @@
     <div class="container header-inner">
       <div class="header-left">
         <div id="auth-slot" class="auth-slot"></div>
-        <a href="/" class="brand-wordmark">Termprism</a>
+        <a href="index.html" class="brand-wordmark">Termprism</a>
       </div>
       <nav class="header-nav" aria-label="Navegação principal">
-        <a href="/">Início</a>
-        <a href="/simulador">Simulador</a>
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura">Arquitetura</a>
-        <a href="/guia">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
-        <a href="/instalar">Instalar</a>
+        <a href="index.html">Início</a>
+        <a href="simulador.html">Simulador</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="guia.html">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
+        <a href="instalar.html">Instalar</a>
       </nav>
       <div class="header-actions">
         <a href="https://github.com/inrryoff/Termprism" target="_blank" rel="noopener noreferrer" class="header-cta">
@@ -50,13 +50,13 @@
     </div>
     <nav id="mobile-nav" class="mobile-nav" data-open="false" aria-label="Menu móvel">
       <div class="mobile-nav-inner">
-        <a href="/">Início</a>
-        <a href="/simulador">Simulador</a>
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura">Arquitetura</a>
-        <a href="/guia">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
-        <a href="/instalar">Instalar</a>
+        <a href="index.html">Início</a>
+        <a href="simulador.html">Simulador</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="guia.html">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
+        <a href="instalar.html">Instalar</a>
       </div>
     </nav>
   </header>
@@ -67,7 +67,7 @@
         <div class="kicker">Administração · @inrryoff</div>
         <h1 class="page-title">Painel Admin do Termprism</h1>
         <p class="page-desc">
-          Gerencie a lista de DEV Contributors (exportando o <code>contributors.json</code> pronto para commit no repositório) e abra testes rápidos do mural e do simulador.
+          Adicione, edite ou remova contribuidores e selos direto no <strong>Firestore</strong> — o mural público em <code>/patrocinadores</code> atualiza na hora, sem commit nem redeploy.
         </p>
       </div>
     </section>
@@ -77,9 +77,9 @@
         <div id="admin-gate" class="sponsor-empty">
           <h2 class="sponsor-empty-title">Acesso restrito ao mantenedor (@inrryoff)</h2>
           <p id="admin-gate-msg" class="sponsor-empty-desc">
-            Faça login com a conta GitHub <strong>@inrryoff</strong> pelo botão no topo esquerdo para abrir o painel. Como o site é estático, nenhuma alteração pública é gravada sem commit no repositório.
+            Faça login com a conta GitHub <strong>@inrryoff</strong> pelo botão no topo esquerdo para abrir o painel e gravar alterações no banco.
           </p>
-          <a href="/patrocinadores" class="btn-secondary">Voltar para Patrocinadores</a>
+          <a href="patrocinadores.html" class="btn-secondary">Voltar para Patrocinadores</a>
         </div>
 
         <div id="admin-workspace" class="admin-workspace" hidden>
@@ -111,23 +111,21 @@
                 <span>Forçar banner de destaque</span>
               </label>
               <a id="admin-open-sim" href="/patrocinadores?simular=10&banner=1" class="btn-primary">Abrir simulação</a>
-              <a href="/patrocinadores" class="btn-secondary">Ver mural real</a>
-              <a href="/simulador" class="btn-secondary">Abrir simulador</a>
+              <a href="patrocinadores.html" class="btn-secondary">Ver mural real</a>
+              <a href="simulador.html" class="btn-secondary">Abrir simulador</a>
             </div>
           </div>
 
           <div class="admin-panel-card">
             <div class="sponsors-wall-head">
               <div>
-                <h2 class="section-heading">DEV Contributors</h2>
-                <p class="sponsors-wall-sub">As alterações ficam salvas automaticamente aqui e na prévia do mural. Clique em <strong>Publicar no GitHub</strong> (ou baixe o <code>contributors.json</code>) para tornar público para todos.</p>
+                <h2 class="section-heading">Contribuidores &amp; Equipe (Firestore)</h2>
+                <p class="sponsors-wall-sub">Toda criação, edição ou remoção vai direto para o Firestore e aparece imediatamente para todos no mural público.</p>
               </div>
               <div class="admin-export-actions">
-                <button type="button" id="admin-publish-github" class="btn-primary">Publicar no GitHub</button>
-                <button type="button" id="admin-download-json" class="btn-secondary">Baixar JSON</button>
+                <button type="button" id="admin-import-json" class="btn-primary" hidden>Importar base inicial</button>
+                <button type="button" id="admin-download-json" class="btn-secondary">Baixar backup JSON</button>
                 <button type="button" id="admin-copy-json" class="btn-secondary">Copiar JSON</button>
-                <button type="button" id="admin-reset-draft" class="btn-secondary" hidden>Descartar rascunho</button>
-                <a href="https://github.com/inrryoff/Termprism-site/edit/main/Termprism_site/contributors.json" target="_blank" rel="noopener noreferrer" class="btn-secondary">Editar no GitHub ↗</a>
               </div>
             </div>
 
@@ -160,10 +158,10 @@
     <div class="container footer-inner">
       <div>Termprism · Binário CLI <code>tprism</code> · Licença GPLv3 · © 2026 <a href="https://github.com/inrryoff" target="_blank" rel="noopener noreferrer">inrryoff</a></div>
       <div class="footer-links">
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura">Arquitetura</a>
-        <a href="/guia">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="guia.html">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
         <a href="https://github.com/inrryoff/Termprism/releases" target="_blank" rel="noopener noreferrer">Releases</a>
         <a href="https://github.com/inrryoff/Termprism/issues" target="_blank" rel="noopener noreferrer">Issues</a>
         <a href="https://t.me/inrryoff" target="_blank" rel="noopener noreferrer">Telegram</a>
@@ -174,6 +172,7 @@
   </footer>
   <script src="consent.js?v=20261219c" defer></script>
   <script src="app.js?v=20261219m" defer></script>
-  <script src="admin-app.js?v=20261219q" defer></script>
+  <script src="firestore-store.js?v=20261219r" defer></script>
+  <script src="admin-app.js?v=20261219r" defer></script>
 </body>
 </html>

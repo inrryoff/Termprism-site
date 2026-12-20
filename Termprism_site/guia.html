@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://firestore.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>Guia de Contribuição — Termprism</title>
   <meta name="description" content="Passo a passo prático para compilar, testar e contribuir com código, shaders, presets e documentação no Termprism." />
   <meta property="og:title" content="Guia de Contribuição — Termprism" />
@@ -33,9 +33,9 @@
     "author": { "@type": "Person", "name": "inrryoff" }
   }
   </script>
-  <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png?v=20261219m" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
-  <link rel="apple-touch-icon" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png?v=20261219m" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://avatars.githubusercontent.com" />
@@ -43,7 +43,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="styles.css?v=20261219q" />
   <script src="auth-config.js?v=20261219c" defer></script>
-  <script src="auth.js?v=20261219q" defer></script>
+  <script src="auth.js?v=20261219r" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -51,17 +51,17 @@
     <div class="container header-inner">
       <div class="header-left">
         <div id="auth-slot" class="auth-slot"></div>
-        <a href="/" class="brand-wordmark">Termprism</a>
+        <a href="index.html" class="brand-wordmark">Termprism</a>
       </div>
 
       <nav class="header-nav" aria-label="Navegação principal">
-        <a href="/">Início</a>
-        <a href="/simulador">Simulador</a>
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura">Arquitetura</a>
-        <a href="/guia" aria-current="page">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
-        <a href="/instalar">Instalar</a>
+        <a href="index.html">Início</a>
+        <a href="simulador.html">Simulador</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="guia.html" aria-current="page">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
+        <a href="instalar.html">Instalar</a>
       </nav>
 
       <div class="header-actions">
@@ -77,13 +77,13 @@
 
     <nav id="mobile-nav" class="mobile-nav" data-open="false" aria-label="Menu móvel">
       <div class="mobile-nav-inner">
-        <a href="/">Início</a>
-        <a href="/simulador">Simulador</a>
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura">Arquitetura</a>
-        <a href="/guia" aria-current="page">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
-        <a href="/instalar">Instalar</a>
+        <a href="index.html">Início</a>
+        <a href="simulador.html">Simulador</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="guia.html" aria-current="page">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
+        <a href="instalar.html">Instalar</a>
       </div>
     </nav>
   </header>
@@ -107,7 +107,7 @@
 make
 make test WERROR=1</code></pre>
           <h2>2. Comandos do dia a dia</h2>
-          <div class="table-wrap"><table><thead><tr><th>Comando</th><th>O que faz</th></tr></thead><tbody><tr><td><code>make</code></td><td>Build nativa de desenvolvimento (<code>clang</code> ou <code>gcc</code>)</td></tr><tr><td><code>make release</code></td><td>Build otimizada de release</td></tr><tr><td><code>make test WERROR=1</code></td><td>Testes unitários, matemática, fuzz smoke e integração CLI</td></tr><tr><td><code>make sanitize</code></td><td>Executa testes com ASan e UBSan</td></tr><tr><td><code>make fuzz</code></td><td>Fuzzing contínuo do parser (Linux + <code>clang</code>)</td></tr><tr><td><code>make calc</code></td><td>Compila a ferramenta auxiliar <code>tools/calc</code> (Q16.16)</td></tr><tr><td><code>make wasm</code></td><td>Gera a build WebAssembly em <code>build/ (e copia para Termprism-site/Termprism_site/wasm/)</code></td></tr><tr><td><code>./build.sh --all</code></td><td>Cross-compile para todas as plataformas suportadas</td></tr><tr><td><code>lizard .</code></td><td>Verifica complexidade ciclomática (<code>CCN &lt;= 15</code>)</td></tr><tr><td><code>make clean</code></td><td>Remove artefatos de build</td></tr></tbody></table></div>
+          <div class="table-wrap"><table><thead><tr><th>Comando</th><th>O que faz</th></tr></thead><tbody><tr><td><code>make</code></td><td>Build nativa de desenvolvimento (<code>clang</code> ou <code>gcc</code>)</td></tr><tr><td><code>make release</code></td><td>Build otimizada de release</td></tr><tr><td><code>make test WERROR=1</code></td><td>Testes unitários, matemática, fuzz smoke e integração CLI</td></tr><tr><td><code>make sanitize</code></td><td>Executa testes com ASan e UBSan</td></tr><tr><td><code>make fuzz</code></td><td>Fuzzing contínuo do parser (Linux + <code>clang</code>)</td></tr><tr><td><code>make calc</code></td><td>Compila a ferramenta auxiliar <code>tools/calc</code> (Q16.16)</td></tr><tr><td><code>make wasm</code></td><td>Gera WebAssembly em <code>build/</code> (ou direto em <code>WASM_OUT_DIR</code>, ex.: <code>../Termprism-site/Termprism_site/wasm</code>, criando a pasta automaticamente)</td></tr><tr><td><code>./build.sh --all</code></td><td>Cross-compile para todas as plataformas suportadas</td></tr><tr><td><code>lizard .</code></td><td>Verifica complexidade ciclomática (<code>CCN &lt;= 15</code>)</td></tr><tr><td><code>make clean</code></td><td>Remove artefatos de build</td></tr></tbody></table></div>
           <h2>3. Regras do núcleo em C</h2>
           <ul><li><strong>Sem ponto flutuante em <code>src/</code>:</strong> toda lógica de produção usa inteiros e ponto fixo <strong>Q16.16</strong> (<code>FIXED_ONE = 65536</code>).</li><li><strong>Proteja multiplicações:</strong> promova para <code>int64_t</code> ou use <code>FIXED_MUL(a, b)</code> para evitar overflow em <code>int32_t</code>.</li><li><strong>Sem shift em negativos:</strong> evite <code>valor_negativo &lt;&lt; k</code> (comportamento indefinido em C). Use <code>uint32_t</code> ou multiplicação em <code>int64_t</code>.</li><li><strong>Valide divisões e limites:</strong> cheque <code>divisor == 0</code> e mantenha canais RGB em <code>[0, 255]</code>.</li><li><strong>Reutilize os parsers seguros:</strong> prefira <code>termprism_str_to_fixed</code>, <code>termprism_parse_scaled_rate</code>, <code>termprism_str_to_int</code> e <code>termprism_parse_hex_color</code>.</li><li><strong>Preserve o loop quente:</strong> em <code>render*.c</code> e <code>reveal.c</code>, evite <code>malloc</code>, <code>wcslen</code> ou <code>snprintf</code> por pixel ou por frame.</li><li><strong>Baixa complexidade:</strong> mantenha cada função com <code>CCN &lt;= 15</code> e compilação limpa com <code>-Werror</code>.</li></ul>
           <h2>4. Adicionando um novo modo de shader (<code>-m</code>)</h2>
@@ -129,10 +129,10 @@ make test WERROR=1</code></pre>
     <div class="container footer-inner">
       <div>Termprism · Binário CLI <code>tprism</code> · Licença GPLv3 · © 2026 <a href="https://github.com/inrryoff" target="_blank" rel="noopener noreferrer">inrryoff</a></div>
       <div class="footer-links">
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura">Arquitetura</a>
-        <a href="/guia">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="guia.html">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
         <a href="https://github.com/inrryoff/Termprism/releases" target="_blank" rel="noopener noreferrer">Releases</a>
         <a href="https://github.com/inrryoff/Termprism/issues" target="_blank" rel="noopener noreferrer">Issues</a>
         <a href="https://t.me/inrryoff" target="_blank" rel="noopener noreferrer">Telegram</a>

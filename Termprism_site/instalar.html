@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://firestore.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>Instalar tprism — Termprism</title>
   <meta name="description" content="Instale o binário tprism no Linux, Android (Termux), macOS ou Windows, ou compile diretamente a partir do código-fonte oficial." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -33,9 +33,9 @@
   <meta name="keywords" content="instalar tprism, download termprism, termux tprism, linux cli shader, macos homebrew alternative, windows terminal shader" />
   <meta name="author" content="inrryoff" />
   <meta name="theme-color" content="#08090d" />
-  <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png?v=20261219m" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
-  <link rel="apple-touch-icon" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png?v=20261219m" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://avatars.githubusercontent.com" />
@@ -43,7 +43,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="styles.css?v=20261219q" />
   <script src="auth-config.js?v=20261219c" defer></script>
-  <script src="auth.js?v=20261219q" defer></script>
+  <script src="auth.js?v=20261219r" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -52,17 +52,17 @@
     <div class="container header-inner">
       <div class="header-left">
         <div id="auth-slot" class="auth-slot"></div>
-        <a href="/" class="brand-wordmark">Termprism</a>
+        <a href="index.html" class="brand-wordmark">Termprism</a>
       </div>
 
       <nav class="header-nav" aria-label="Navegação principal">
-        <a href="/">Início</a>
-        <a href="/simulador">Simulador</a>
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura">Arquitetura</a>
-        <a href="/guia">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
-        <a href="/instalar" aria-current="page">Instalar</a>
+        <a href="index.html">Início</a>
+        <a href="simulador.html">Simulador</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="guia.html">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
+        <a href="instalar.html" aria-current="page">Instalar</a>
       </nav>
 
       <div class="header-actions">
@@ -78,13 +78,13 @@
 
     <nav id="mobile-nav" class="mobile-nav" data-open="false" aria-label="Menu móvel">
       <div class="mobile-nav-inner">
-        <a href="/">Início</a>
-        <a href="/simulador">Simulador</a>
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura">Arquitetura</a>
-        <a href="/guia">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
-        <a href="/instalar" aria-current="page">Instalar</a>
+        <a href="index.html">Início</a>
+        <a href="simulador.html">Simulador</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="guia.html">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
+        <a href="instalar.html" aria-current="page">Instalar</a>
       </div>
     </nav>
   </header>

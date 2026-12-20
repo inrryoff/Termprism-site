@@ -18,7 +18,7 @@ const SHOWCASE_GIFS = [
     title: 'Grade de Presets · Cyberpunk, Matrix, Dracula & Fire',
     subtitle: 'Paletas senoidais e gradientes duplos calibrados',
     cli: 'tprism banner.txt --preset matrix',
-    simUrl: '/simulador?preset=matrix&reveal=none',
+    simUrl: 'simulador.html?preset=matrix&reveal=none',
     src: assetUrl('gifs/showcase-presets.gif')
   },
   {
@@ -26,7 +26,7 @@ const SHOWCASE_GIFS = [
     title: 'Matriz de Revelação · Decrypt, Matrix, Burn & VHS',
     subtitle: 'Ciclos determinísticos em tempo virtual monotônico',
     cli: 'tprism banner.txt -wr -R -s 2.5',
-    simUrl: '/simulador?preset=cyberpunk&reveal=decrypt&wr=1&speed=2.5',
+    simUrl: 'simulador.html?preset=cyberpunk&reveal=decrypt&wr=1&speed=2.5',
     src: assetUrl('gifs/showcase-reveal.gif')
   }
 ];
@@ -74,7 +74,7 @@ const GALLERY_GIFS = [
     name,
     sub,
     cli: `cat banner.txt | tprism --preset ${name}`,
-    simUrl: `/simulador?preset=${encodeURIComponent(name)}&reveal=none`,
+    simUrl: `simulador.html?preset=${encodeURIComponent(name)}&reveal=none`,
     src: assetUrl(`gifs/presets/${name}.gif`)
   })),
   ...REVEALS.map(([name, sub]) => ({
@@ -83,7 +83,7 @@ const GALLERY_GIFS = [
     name,
     sub,
     cli: `cat banner.txt | tprism -e ${name} --preset cyberpunk`,
-    simUrl: `/simulador?preset=cyberpunk&reveal=${encodeURIComponent(name)}&wr=1`,
+    simUrl: `simulador.html?preset=cyberpunk&reveal=${encodeURIComponent(name)}&wr=1`,
     src: assetUrl(`gifs/reveal/${name}.gif`)
   })),
   ...MODES.map(([num, label]) => ({
@@ -92,7 +92,7 @@ const GALLERY_GIFS = [
     name: `Modo ${num} · ${label}`,
     sub: `Shader procedural -m ${num}`,
     cli: `cat banner.txt | tprism -m ${num}`,
-    simUrl: `/simulador?mode=${num}&reveal=none`,
+    simUrl: `simulador.html?mode=${num}&reveal=none`,
     src: assetUrl(`gifs/modes/mode-${num}.gif`)
   }))
 ];
@@ -105,7 +105,7 @@ const FEATURED_IMAGES = [
     description: 'Arte conceitual da engine Q16.16 e refração cromática do Termprism.',
     imageUrl: assetUrl('hero-prism.webp'),
     cliCommand: 'cat banner.txt | tprism -e waves --preset cyberpunk',
-    simUrl: '/simulador?preset=cyberpunk&reveal=waves'
+    simUrl: 'simulador.html?preset=cyberpunk&reveal=waves'
   },
   {
     id: 'official-craft',
@@ -114,7 +114,7 @@ const FEATURED_IMAGES = [
     description: 'Ambiente minimalista representando o núcleo sem FPU desenvolvido no Termux.',
     imageUrl: assetUrl('studio-craft.webp'),
     cliCommand: 'tprism banner.txt --preset matrix -S',
-    simUrl: '/simulador?preset=matrix&reveal=none'
+    simUrl: 'simulador.html?preset=matrix&reveal=none'
   }
 ];
 
@@ -149,7 +149,7 @@ function openLightbox({ title, meta, desc, src, cli, simUrl }) {
   lbDownloadBtn.href = src || '#';
   if (lbTryBtn) {
     lbTryBtn.hidden = !simUrl;
-    lbTryBtn.href = simUrl || '/simulador';
+    lbTryBtn.href = simUrl || 'simulador.html';
   }
   if (cli) {
     lbCopyBtn.hidden = false;
@@ -169,7 +169,7 @@ function openLightbox({ title, meta, desc, src, cli, simUrl }) {
 
 function makeTryLink(simUrl, label = 'Testar agora') {
   const link = el('a', 'try-mini', label);
-  link.href = simUrl || '/simulador';
+  link.href = simUrl || 'simulador.html';
   link.addEventListener('click', (e) => e.stopPropagation());
   return link;
 }

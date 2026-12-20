@@ -8,17 +8,30 @@
   var UI_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
   var slot = document.getElementById('auth-slot');
 
-  var cfg = window.TERMPRISM_FIREBASE_CONFIG || {};
-  var isConfigured =
-    typeof cfg.apiKey === 'string' &&
-    cfg.apiKey.trim().length > 10 &&
-    typeof cfg.appId === 'string' &&
-    cfg.appId.trim().length > 5 &&
-    typeof cfg.authDomain === 'string' &&
-    cfg.authDomain.trim().length > 0;
+  var DEFAULT_FIRESTORE_DB_ID = 'ai-studio-neonxcodecorrect-b140e9b5-ee1d-48e2-ad85-bb22347867d1';
+  var cfg = Object.assign({}, window.TERMPRISM_FIREBASE_CONFIG || {});
 
+  function hasValidConfig(c) {
+    return (
+      typeof c.apiKey === 'string' &&
+      c.apiKey.trim().length > 10 &&
+      typeof c.appId === 'string' &&
+      c.appId.trim().length > 5 &&
+      typeof c.authDomain === 'string' &&
+      c.authDomain.trim().length > 0
+    );
+  }
+
+  if (!cfg.firestoreDatabaseId) {
+    cfg.firestoreDatabaseId = DEFAULT_FIRESTORE_DB_ID;
+  }
+
+  var isConfigured = hasValidConfig(cfg);
+  var configPromise = null;
+  var appInstance = null;
   var authInstance = null;
   var authModule = null;
+  var firebaseReadyPromise = null;
   var currentUser = null;
   var lastPublicUser = null;
   var renderedMode = '';
@@ -26,6 +39,31 @@
   var dropdownEl = null;
   var setupModalEl = null;
   var statusNote = '';
+
+  function resolveConfig() {
+    if (configPromise) return configPromise;
+    configPromise = (typeof window.fetch === 'function'
+      ? window.fetch('./firebase-applet-config.json', { cache: 'no-store' })
+          .then(function (r) { return r && r.ok ? r.json() : null; })
+          .catch(function () { return null; })
+      : Promise.resolve(null)
+    ).then(function (fetched) {
+      if (fetched && typeof fetched === 'object') {
+        ['projectId', 'appId', 'apiKey', 'authDomain', 'firestoreDatabaseId', 'storageBucket', 'messagingSenderId'].forEach(function (k) {
+          if ((!cfg[k] || !String(cfg[k]).trim()) && typeof fetched[k] === 'string' && fetched[k].trim()) {
+            cfg[k] = fetched[k].trim();
+          }
+        });
+      }
+      if (!cfg.firestoreDatabaseId) {
+        cfg.firestoreDatabaseId = DEFAULT_FIRESTORE_DB_ID;
+      }
+      window.TERMPRISM_FIREBASE_CONFIG = Object.assign({}, cfg);
+      isConfigured = hasValidConfig(cfg);
+      return cfg;
+    });
+    return configPromise;
+  }
 
   function safeHttpsUrl(url, fallback) {
     if (typeof url !== 'string' || !url.trim()) return fallback;
@@ -98,6 +136,24 @@
     window.tpAuth = {
       getUser: function () {
         return lastPublicUser;
+      },
+      getConfig: function () {
+        return Object.assign({}, cfg);
+      },
+      whenReady: function () {
+        return resolveConfig().then(function (resolvedCfg) {
+          if (!hasValidConfig(resolvedCfg)) {
+            return { app: null, auth: null, authModule: null, config: resolvedCfg };
+          }
+          return loadFirebase().then(function () {
+            return {
+              app: appInstance,
+              auth: authInstance,
+              authModule: authModule,
+              config: Object.assign({}, cfg)
+            };
+          });
+        });
       },
       requestRepoToken: requestRepoToken,
       clearRepoToken: clearRepoToken
@@ -520,19 +576,29 @@
   }
 
   function loadFirebase() {
-    if (authInstance && authModule) return Promise.resolve();
+    if (authInstance && authModule && appInstance) return Promise.resolve();
+    if (firebaseReadyPromise) return firebaseReadyPromise;
     var appUrl = 'https://www.gstatic.com/firebasejs/' + FIREBASE_VERSION + '/firebase-app.js';
     var authUrl = 'https://www.gstatic.com/firebasejs/' + FIREBASE_VERSION + '/firebase-auth.js';
-    return Promise.all([import(appUrl), import(authUrl)]).then(function (mods) {
+    firebaseReadyPromise = resolveConfig().then(function () {
+      if (!isConfigured) {
+        throw new Error('Firebase Auth não configurado.');
+      }
+      return Promise.all([import(appUrl), import(authUrl)]);
+    }).then(function (mods) {
       var appMod = mods[0];
       authModule = mods[1];
       var existing = appMod.getApps && appMod.getApps();
-      var app = existing && existing.length ? existing[0] : appMod.initializeApp(cfg);
-      authInstance = authModule.getAuth(app);
+      appInstance = existing && existing.length ? existing[0] : appMod.initializeApp(cfg);
+      authInstance = authModule.getAuth(appInstance);
       authModule.onAuthStateChanged(authInstance, function (user) {
         applyAuthUser(user);
       });
+    }).catch(function (err) {
+      firebaseReadyPromise = null;
+      throw err;
     });
+    return firebaseReadyPromise;
   }
 
   function handleSignIn() {
@@ -604,7 +670,9 @@
     publishAuthUser(null);
   }
 
-  if (isConfigured) {
-    loadFirebase().catch(function () {});
-  }
+  resolveConfig().then(function () {
+    if (isConfigured) {
+      loadFirebase().catch(function () {});
+    }
+  });
 })();

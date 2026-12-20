@@ -1,0 +1,129 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 40 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isBootstrapAdmin() {
+      return isSignedIn() && (
+        ('email_verified' in request.auth.token &&
+         'email' in request.auth.token &&
+         request.auth.token.email_verified == true &&
+         request.auth.token.email == 'inrrymacollemcastroreis@gmail.com') ||
+        ('firebase' in request.auth.token &&
+         'sign_in_provider' in request.auth.token.firebase &&
+         'identities' in request.auth.token.firebase &&
+         request.auth.token.firebase.sign_in_provider == 'github.com' &&
+         'github.com' in request.auth.token.firebase.identities &&
+         '173068509' in request.auth.token.firebase.identities['github.com'])
+      );
+    }
+
+    function isAdmin() {
+      return isSignedIn() && (
+        isBootstrapAdmin() ||
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isValidContributor(data) {
+      return data.keys().hasAll([
+        'login',
+        'name',
+        'badge',
+        'role',
+        'avatarUrl',
+        'profileUrl',
+        'highlightUrl',
+        'order',
+        'ownerUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.keys().hasOnly([
+        'login',
+        'name',
+        'badge',
+        'role',
+        'avatarUrl',
+        'profileUrl',
+        'highlightUrl',
+        'order',
+        'ownerUid',
+        'createdAt',
+        'updatedAt'
+      ]) &&
+      data.login is string && data.login.size() >= 1 && data.login.size() <= 40 && data.login.matches('^[A-Za-z0-9-]+$') &&
+      data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
+      data.badge is string && data.badge in ['owner', 'maintainer', 'code', 'reviewer', 'tester', 'docs', 'contributor'] &&
+      data.role is string && data.role.size() >= 1 && data.role.size() <= 120 &&
+      data.avatarUrl is string && data.avatarUrl.size() >= 8 && data.avatarUrl.size() <= 300 && data.avatarUrl.matches('^https://.*') &&
+      data.profileUrl is string && data.profileUrl.size() >= 8 && data.profileUrl.size() <= 200 && data.profileUrl.matches('^https://.*') &&
+      data.highlightUrl is string && data.highlightUrl.size() <= 300 && (data.highlightUrl == '' || data.highlightUrl.matches('^https://.*')) &&
+      data.order is int && data.order >= 0 && data.order <= 100000 &&
+      data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+      data.createdAt is timestamp &&
+      data.updatedAt is timestamp;
+    }
+
+    match /contributors/{contributorId} {
+      allow get: if isValidId(contributorId);
+      allow list: if request.query.limit != null && request.query.limit <= 200;
+
+      allow create: if isSignedIn() &&
+        isValidId(contributorId) &&
+        isValidContributor(incoming()) &&
+        contributorId == incoming().login.lower() &&
+        incoming().ownerUid == request.auth.uid &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time &&
+        isAdmin();
+
+      allow update: if isSignedIn() &&
+        isValidId(contributorId) &&
+        isValidContributor(incoming()) &&
+        incoming().ownerUid == existing().ownerUid &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'login',
+          'name',
+          'badge',
+          'role',
+          'avatarUrl',
+          'profileUrl',
+          'highlightUrl',
+          'order',
+          'updatedAt'
+        ]) &&
+        isAdmin();
+
+      allow delete: if isSignedIn() &&
+        isValidId(contributorId) &&
+        isAdmin();
+    }
+
+    match /admins/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isBootstrapAdmin());
+      allow list, create, update, delete: if false;
+    }
+  }
+}

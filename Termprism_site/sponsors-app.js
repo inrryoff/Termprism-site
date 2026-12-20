@@ -2,7 +2,6 @@
   'use strict';
 
   var OWNER_LOGIN = 'inrryoff';
-  var CONTRIB_DRAFT_KEY = 'tp_contributors_draft_v1';
   var SPONSOR_URL = 'https://github.com/sponsors/inrryoff';
   var toggleBtn = document.getElementById('sponsor-toggle-btn');
   var closeBtn = document.getElementById('sponsor-close-btn');
@@ -20,6 +19,8 @@
   var activeMuralFilter = 'all';
   var lastSponsorsData = null;
   var lastContributorsData = { contributors: [] };
+  var firestoreContributors = null;
+  var unsubscribeFirestore = null;
 
   function prefersReducedMotion() {
     try {
@@ -1046,25 +1047,6 @@
     return ordered;
   }
 
-  function readAdminContributorsDraft(remoteList) {
-    try {
-      var raw = window.localStorage.getItem(CONTRIB_DRAFT_KEY);
-      if (!raw) return null;
-      var parsed = JSON.parse(raw);
-      if (!parsed || !parsed.dirty || !Array.isArray(parsed.contributors)) return null;
-      if (typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt > 7 * 24 * 60 * 60 * 1000) {
-        return null;
-      }
-      if (Array.isArray(remoteList) && JSON.stringify(parsed.contributors) === JSON.stringify(remoteList)) {
-        window.localStorage.removeItem(CONTRIB_DRAFT_KEY);
-        return null;
-      }
-      return parsed.contributors.slice();
-    } catch (_err) {
-      return null;
-    }
-  }
-
   function renderMural() {
     var data = lastSponsorsData || { sponsors: [], tiers: [] };
     var authUser = getAuthUser();
@@ -1072,8 +1054,9 @@
     var remoteContribs = Array.isArray(lastContributorsData.contributors)
       ? lastContributorsData.contributors.slice()
       : [];
-    var draftContribs = readAdminContributorsDraft(remoteContribs);
-    var contributorsList = draftContribs ? draftContribs : remoteContribs;
+    var contributorsList = Array.isArray(firestoreContributors) && firestoreContributors.length > 0
+      ? firestoreContributors.slice()
+      : remoteContribs;
 
     if (simOptions.enabled) {
       ensureSimNotice();
@@ -1325,4 +1308,22 @@
     renderMural();
     renderTiers();
   });
+
+  if (window.tpContributorsStore && typeof window.tpContributorsStore.subscribeContributors === 'function') {
+    unsubscribeFirestore = window.tpContributorsStore.subscribeContributors(
+      function (fsList) {
+        firestoreContributors = Array.isArray(fsList) ? fsList : [];
+        renderMural();
+      },
+      function () {
+        // Fallback silently to contributors.json if Firestore is unavailable
+      }
+    );
+    window.addEventListener('pagehide', function () {
+      if (typeof unsubscribeFirestore === 'function') {
+        unsubscribeFirestore();
+        unsubscribeFirestore = null;
+      }
+    });
+  }
 })();

@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://www.gstatic.com https://apis.google.com; style-src 'self' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: https:; connect-src 'self' https://apis.google.com https://identitytoolkit.googleapis.com https://securetoken.googleapis.com https://www.googleapis.com https://firebase.googleapis.com https://firestore.googleapis.com https://api.github.com; frame-src https://github.com https://termprism.firebaseapp.com https://termprism.web.app; object-src 'none'; base-uri 'self'; form-action 'self'" />
   <title>Arquitetura — Termprism</title>
   <meta name="description" content="Veja a esteira de build e testes, os fluxos de execução Buffered, Stream e WebAssembly e a estrutura atual de pastas do Termprism." />
   <meta name="robots" content="index, follow, max-image-preview:large" />
@@ -36,9 +36,9 @@
   <meta name="google-site-verification" content="c_YaLHnmaq_he17Y6skIlv4CSQCmn8T9V1JfJE3p-NM" />
   <meta name="author" content="inrryoff" />
   <meta name="theme-color" content="#08090d" />
-  <link rel="icon" type="image/png" sizes="64x64" href="/assets/favicon-64.png?v=20261219m" />
-  <link rel="icon" type="image/png" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
-  <link rel="apple-touch-icon" sizes="192x192" href="/assets/termprism-ico.png?v=20261219m" />
+  <link rel="icon" type="image/png" sizes="64x64" href="assets/favicon-64.png?v=20261219m" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
+  <link rel="apple-touch-icon" sizes="192x192" href="assets/termprism-ico.png?v=20261219m" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link rel="preconnect" href="https://avatars.githubusercontent.com" />
@@ -46,7 +46,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
   <link rel="stylesheet" href="styles.css?v=20261219q" />
   <script src="auth-config.js?v=20261219c" defer></script>
-  <script src="auth.js?v=20261219q" defer></script>
+  <script src="auth.js?v=20261219r" defer></script>
 </head>
 <body id="top">
   <a class="skip-link" href="#main-content">Pular para o conteúdo</a>
@@ -54,17 +54,17 @@
     <div class="container header-inner">
       <div class="header-left">
         <div id="auth-slot" class="auth-slot"></div>
-        <a href="/" class="brand-wordmark">Termprism</a>
+        <a href="index.html" class="brand-wordmark">Termprism</a>
       </div>
 
       <nav class="header-nav" aria-label="Navegação principal">
-        <a href="/">Início</a>
-        <a href="/simulador">Simulador</a>
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura" aria-current="page">Arquitetura</a>
-        <a href="/guia">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
-        <a href="/instalar">Instalar</a>
+        <a href="index.html">Início</a>
+        <a href="simulador.html">Simulador</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html" aria-current="page">Arquitetura</a>
+        <a href="guia.html">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
+        <a href="instalar.html">Instalar</a>
       </nav>
 
       <div class="header-actions">
@@ -80,13 +80,13 @@
 
     <nav id="mobile-nav" class="mobile-nav" data-open="false" aria-label="Menu móvel">
       <div class="mobile-nav-inner">
-        <a href="/">Início</a>
-        <a href="/simulador">Simulador</a>
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura" aria-current="page">Arquitetura</a>
-        <a href="/guia">Guia</a>
-        <a href="/patrocinadores">Patrocinadores</a>
-        <a href="/instalar">Instalar</a>
+        <a href="index.html">Início</a>
+        <a href="simulador.html">Simulador</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html" aria-current="page">Arquitetura</a>
+        <a href="guia.html">Guia</a>
+        <a href="patrocinadores.html">Patrocinadores</a>
+        <a href="instalar.html">Instalar</a>
       </div>
     </nav>
   </header>
@@ -101,7 +101,7 @@
             Visão visual direta da esteira de CI/CD, dos caminhos de execução do binário <code>tprism</code> e do site estático com URLs limpas.
           </p>
         </div>
-        <a href="/guia" class="btn-secondary">Guia de Contribuição</a>
+        <a href="guia.html" class="btn-secondary">Guia de Contribuição</a>
       </div>
     </section>
 
@@ -330,9 +330,9 @@
     <div class="container footer-inner">
       <div>Termprism · Binário CLI <code>tprism</code> · Licença GPLv3 · © 2026 <a href="https://github.com/inrryoff" target="_blank" rel="noopener noreferrer">inrryoff</a></div>
       <div class="footer-links">
-        <a href="/galeria">Galeria</a>
-        <a href="/arquitetura">Arquitetura</a>
-        <a href="/guia">Guia</a>
+        <a href="galeria.html">Galeria</a>
+        <a href="arquitetura.html">Arquitetura</a>
+        <a href="guia.html">Guia</a>
         <a href="https://github.com/inrryoff/Termprism/releases" target="_blank" rel="noopener noreferrer">Releases</a>
         <a href="https://github.com/inrryoff/Termprism/issues" target="_blank" rel="noopener noreferrer">Issues</a>
         <a href="https://t.me/inrryoff" target="_blank" rel="noopener noreferrer">Telegram</a>

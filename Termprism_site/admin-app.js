@@ -2,8 +2,6 @@
   'use strict';
 
   var OWNER_HANDLE = 'inrryoff';
-  var DRAFT_KEY = 'tp_contributors_draft_v1';
-  var GH_CONTENTS_API = 'https://api.github.com/repos/inrryoff/Termprism-site/contents/Termprism_site/contributors.json';
   var BADGE_META = {
     owner: { label: 'Criador & Dono', defaultRole: 'Criador & Mantenedor' },
     maintainer: { label: 'Mantenedor', defaultRole: 'Mantenedor do Projeto' },
@@ -24,17 +22,19 @@
   var simBannerCheck = document.getElementById('admin-sim-banner');
   var openSimLink = document.getElementById('admin-open-sim');
   var form = document.getElementById('admin-contrib-form');
+  var submitBtn = document.getElementById('admin-submit-btn');
   var badgeSelect = document.getElementById('contrib-badge');
   var listEl = document.getElementById('admin-contrib-list');
   var feedbackEl = document.getElementById('admin-feedback');
-  var publishBtn = document.getElementById('admin-publish-github');
-  var resetDraftBtn = document.getElementById('admin-reset-draft');
+  var importJsonBtn = document.getElementById('admin-import-json');
   var copyJsonBtn = document.getElementById('admin-copy-json');
   var downloadJsonBtn = document.getElementById('admin-download-json');
 
   var contributors = [];
-  var remoteContributors = null;
+  var seedContributors = [];
+  var firestoreLoaded = false;
   var feedbackTimer = null;
+  var unsubscribeLive = null;
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -67,6 +67,20 @@
     return user.handle.trim().toLowerCase() === OWNER_HANDLE;
   }
 
+  function formatErrorMessage(err, fallback) {
+    var raw = err && err.message ? String(err.message) : '';
+    try {
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.error === 'string') raw = parsed.error;
+    } catch (_ignored) {
+      // Plain error message
+    }
+    if (/Missing or insufficient permissions|PERMISSION_DENIED/i.test(raw)) {
+      return 'Sem permissão no Firestore. Verifique se entrou com a conta GitHub @' + OWNER_HANDLE + '.';
+    }
+    return raw || fallback;
+  }
+
   function showFeedback(msg, persist) {
     if (!feedbackEl) return;
     feedbackEl.textContent = msg;
@@ -77,67 +91,15 @@
     if (!persist && msg) {
       feedbackTimer = window.setTimeout(function () {
         if (feedbackEl.textContent === msg) feedbackEl.textContent = '';
-      }, 4200);
+      }, 4500);
     }
   }
 
-  function readDraft() {
-    try {
-      var raw = window.localStorage.getItem(DRAFT_KEY);
-      if (!raw) return null;
-      var parsed = JSON.parse(raw);
-      if (!parsed || !Array.isArray(parsed.contributors)) return null;
-      return parsed;
-    } catch (_err) {
-      return null;
-    }
-  }
-
-  function saveDraft(dirty, extra) {
-    try {
-      var payload = {
-        contributors: contributors.slice(),
-        dirty: Boolean(dirty),
-        savedAt: Date.now()
-      };
-      if (extra && extra.publishedAt) payload.publishedAt = extra.publishedAt;
-      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
-    } catch (_err) {
-      // Ignore storage errors
-    }
-    syncDraftButton();
-  }
-
-  function clearDraft() {
-    try {
-      window.localStorage.removeItem(DRAFT_KEY);
-    } catch (_err) {
-      // Ignore storage errors
-    }
-    syncDraftButton();
-  }
-
-  function listsMatch(a, b) {
-    if (!Array.isArray(a) || !Array.isArray(b)) return false;
-    return JSON.stringify(a) === JSON.stringify(b);
-  }
-
-  function syncDraftButton() {
-    if (!resetDraftBtn) return;
-    var draft = readDraft();
-    var hasDirty = Boolean(draft && draft.dirty && (!remoteContributors || !listsMatch(contributors, remoteContributors)));
-    resetDraftBtn.hidden = !hasDirty;
-    resetDraftBtn.classList.toggle('is-hidden', !hasDirty);
-  }
-
-  function utf8ToBase64(str) {
-    if (typeof TextEncoder !== 'undefined') {
-      var bytes = new TextEncoder().encode(str);
-      var bin = '';
-      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
-      return window.btoa(bin);
-    }
-    return window.btoa(str);
+  function syncImportButton() {
+    if (!importJsonBtn) return;
+    var showImport = firestoreLoaded && contributors.length === 0 && seedContributors.length > 0;
+    importJsonBtn.hidden = !showImport;
+    importJsonBtn.classList.toggle('is-hidden', !showImport);
   }
 
   function updateSimLink() {
@@ -152,9 +114,20 @@
   }
 
   function buildJsonString() {
+    var exportList = contributors.map(function (c) {
+      return {
+        login: c.login,
+        name: c.name,
+        badge: normalizeBadge(c.badge, c.login),
+        role: c.role || '',
+        avatarUrl: c.avatarUrl || '',
+        profileUrl: c.profileUrl || '',
+        highlightUrl: c.highlightUrl || ''
+      };
+    });
     var payload = {
       updatedAt: new Date().toISOString().slice(0, 10),
-      contributors: contributors
+      contributors: exportList
     };
     return JSON.stringify(payload, null, 2) + '\n';
   }
@@ -175,11 +148,14 @@
 
   function renderContributorsList() {
     if (statContributors) statContributors.textContent = String(contributors.length);
-    syncDraftButton();
+    syncImportButton();
     if (!listEl) return;
     listEl.replaceChildren();
     if (!contributors.length) {
-      listEl.appendChild(el('p', 'sponsors-wall-sub', 'Nenhum contribuidor cadastrado ainda.'));
+      var msg = firestoreLoaded
+        ? 'Nenhum contribuidor salvo no Firestore ainda. Adicione abaixo ou clique em "Importar base inicial".'
+        : 'Carregando contribuidores do Firestore…';
+      listEl.appendChild(el('p', 'sponsors-wall-sub', msg));
       return;
     }
     var frag = document.createDocumentFragment();
@@ -205,21 +181,43 @@
       upBtn.disabled = idx === 0;
       upBtn.setAttribute('aria-label', 'Mover para cima');
       upBtn.addEventListener('click', function () {
-        var tmp = contributors[idx - 1];
-        contributors[idx - 1] = contributors[idx];
-        contributors[idx] = tmp;
-        saveDraft(true);
-        renderContributorsList();
-        showFeedback('Ordem salva localmente. Clique em "Publicar no GitHub" para enviar.');
+        if (!window.tpContributorsStore || idx === 0) return;
+        var reordered = contributors.slice();
+        var tmp = reordered[idx - 1];
+        reordered[idx - 1] = reordered[idx];
+        reordered[idx] = tmp;
+        upBtn.disabled = true;
+        window.tpContributorsStore.reorderContributors(reordered)
+          .then(function () {
+            contributors = reordered;
+            renderContributorsList();
+            showFeedback('Ordem atualizada direto no Firestore!');
+          })
+          .catch(function (err) {
+            showFeedback(formatErrorMessage(err, 'Erro ao reordenar no Firestore.'), true);
+            renderContributorsList();
+          });
       });
 
       var rmBtn = el('button', 'tool-btn admin-btn-danger', 'Remover');
       rmBtn.type = 'button';
       rmBtn.addEventListener('click', function () {
-        contributors.splice(idx, 1);
-        saveDraft(true);
-        renderContributorsList();
-        showFeedback('Contribuidor removido e salvo localmente. Clique em "Publicar no GitHub" para tornar público.');
+        if (!window.tpContributorsStore) return;
+        rmBtn.disabled = true;
+        rmBtn.textContent = 'Removendo…';
+        window.tpContributorsStore.removeContributor(item.login)
+          .then(function () {
+            contributors = contributors.filter(function (c) {
+              return c.login.toLowerCase() !== item.login.toLowerCase();
+            });
+            renderContributorsList();
+            showFeedback('@' + item.login + ' removido do Firestore e do mural público!');
+          })
+          .catch(function (err) {
+            rmBtn.disabled = false;
+            rmBtn.textContent = 'Remover';
+            showFeedback(formatErrorMessage(err, 'Erro ao remover do Firestore.'), true);
+          });
       });
 
       actions.appendChild(editBtn);
@@ -229,6 +227,25 @@
       frag.appendChild(row);
     });
     listEl.appendChild(frag);
+  }
+
+  function startFirestoreSync() {
+    if (!window.tpContributorsStore || typeof window.tpContributorsStore.subscribeContributors !== 'function') {
+      return;
+    }
+    if (typeof unsubscribeLive === 'function') return;
+    unsubscribeLive = window.tpContributorsStore.subscribeContributors(
+      function (fsList) {
+        firestoreLoaded = true;
+        contributors = Array.isArray(fsList) ? fsList : [];
+        renderContributorsList();
+      },
+      function (err) {
+        firestoreLoaded = true;
+        renderContributorsList();
+        showFeedback(formatErrorMessage(err, 'Não foi possível conectar ao Firestore.'), true);
+      }
+    );
   }
 
   function syncAccess() {
@@ -241,12 +258,20 @@
       workspaceEl.hidden = !allowed;
       workspaceEl.classList.toggle('is-hidden', !allowed);
     }
-    if (!allowed && gateMsgEl) {
-      var user = window.tpAuth && typeof window.tpAuth.getUser === 'function' ? window.tpAuth.getUser() : null;
-      if (user && user.handle) {
-        gateMsgEl.textContent = 'Você entrou como @' + user.handle + '. Este painel é exclusivo para @' + OWNER_HANDLE + '.';
-      } else {
-        gateMsgEl.textContent = 'Faça login com a conta GitHub @' + OWNER_HANDLE + ' no botão do canto superior esquerdo para acessar o painel.';
+    if (allowed) {
+      startFirestoreSync();
+    } else {
+      if (typeof unsubscribeLive === 'function') {
+        unsubscribeLive();
+        unsubscribeLive = null;
+      }
+      if (gateMsgEl) {
+        var user = window.tpAuth && typeof window.tpAuth.getUser === 'function' ? window.tpAuth.getUser() : null;
+        if (user && user.handle) {
+          gateMsgEl.textContent = 'Você entrou como @' + user.handle + '. Este painel é exclusivo para @' + OWNER_HANDLE + '.';
+        } else {
+          gateMsgEl.textContent = 'Faça login com a conta GitHub @' + OWNER_HANDLE + ' no botão do canto superior esquerdo para acessar o painel.';
+        }
       }
     }
   }
@@ -258,6 +283,14 @@
   if (form) {
     form.addEventListener('submit', function (ev) {
       ev.preventDefault();
+      if (!isOwner()) {
+        showFeedback('Entre com @' + OWNER_HANDLE + ' para salvar no Firestore.');
+        return;
+      }
+      if (!window.tpContributorsStore || typeof window.tpContributorsStore.saveContributor !== 'function') {
+        showFeedback('Módulo Firestore indisponível nesta página.', true);
+        return;
+      }
       var rawLogin = (document.getElementById('contrib-login').value || '').trim().replace(/^@/, '');
       var rawName = (document.getElementById('contrib-name').value || '').trim();
       var rawBadge = badgeSelect ? badgeSelect.value : 'code';
@@ -286,101 +319,51 @@
       var existingIdx = contributors.findIndex(function (c) {
         return c.login.toLowerCase() === rawLogin.toLowerCase();
       });
-      if (existingIdx >= 0) contributors[existingIdx] = entry;
-      else contributors.push(entry);
-      saveDraft(true);
-      form.reset();
-      if (badgeSelect) badgeSelect.value = 'code';
-      renderContributorsList();
-      showFeedback('Salvo localmente com selo "' + BADGE_META[badgeKey].label + '"! Já aparece no seu mural — clique em "Publicar no GitHub" para enviar para todos.', true);
-    });
-  }
+      var targetOrder = existingIdx >= 0 ? (contributors[existingIdx].order || existingIdx) : contributors.length;
 
-  if (publishBtn) {
-    publishBtn.addEventListener('click', function () {
-      if (!isOwner()) {
-        showFeedback('Entre com @' + OWNER_HANDLE + ' para publicar no GitHub.');
-        return;
+      if (submitBtn) {
+        submitBtn.disabled = true;
+        submitBtn.textContent = 'Salvando…';
       }
-      if (!window.tpAuth || typeof window.tpAuth.requestRepoToken !== 'function') {
-        showFeedback('Login GitHub não disponível. Use "Baixar JSON" para subir manualmente.');
-        return;
-      }
-      publishBtn.disabled = true;
-      var originalText = publishBtn.textContent;
-      publishBtn.textContent = 'Publicando…';
-      showFeedback('Autenticando no GitHub e enviando contributors.json…', true);
 
-      var jsonStr = buildJsonString();
-      var activeToken = '';
-
-      window.tpAuth.requestRepoToken()
-        .then(function (token) {
-          activeToken = token;
-          return window.fetch(GH_CONTENTS_API + '?ref=main&_=' + Date.now(), {
-            headers: {
-              Accept: 'application/vnd.github+json',
-              Authorization: 'Bearer ' + activeToken
-            }
-          });
-        })
-        .then(function (resp) {
-          if (resp.status === 401 || resp.status === 403) {
-            if (window.tpAuth.clearRepoToken) window.tpAuth.clearRepoToken();
-            throw new Error('Permissão insuficiente (public_repo). Tente clicar novamente ou use "Baixar JSON".');
-          }
-          if (!resp.ok && resp.status !== 404) {
-            throw new Error('Falha ao consultar contributors.json no GitHub (HTTP ' + resp.status + ').');
-          }
-          return resp.status === 404 ? { sha: null } : resp.json();
-        })
-        .then(function (meta) {
-          var body = {
-            message: 'chore(admin): atualizar contributors.json',
-            content: utf8ToBase64(jsonStr),
-            branch: 'main'
-          };
-          if (meta && meta.sha) body.sha = meta.sha;
-          return window.fetch(GH_CONTENTS_API, {
-            method: 'PUT',
-            headers: {
-              Accept: 'application/vnd.github+json',
-              Authorization: 'Bearer ' + activeToken,
-              'Content-Type': 'application/json'
-            },
-            body: JSON.stringify(body)
-          });
-        })
-        .then(function (putResp) {
-          if (!putResp.ok) {
-            if (putResp.status === 401 || putResp.status === 403) {
-              if (window.tpAuth.clearRepoToken) window.tpAuth.clearRepoToken();
-            }
-            return putResp.json().catch(function () { return null; }).then(function (errBody) {
-              var detail = errBody && errBody.message ? errBody.message : ('HTTP ' + putResp.status);
-              throw new Error('Não foi possível salvar no GitHub: ' + detail);
-            });
-          }
-          saveDraft(true, { publishedAt: Date.now() });
-          showFeedback('Publicado no GitHub! O Firebase Hosting atualizará o site público em ~1 minuto.', true);
+      window.tpContributorsStore.saveContributor(entry, targetOrder)
+        .then(function (saved) {
+          var nextItem = Object.assign({}, saved.data);
+          if (existingIdx >= 0) contributors[existingIdx] = nextItem;
+          else contributors.push(nextItem);
+          form.reset();
+          if (badgeSelect) badgeSelect.value = 'code';
+          renderContributorsList();
+          showFeedback('Salvo no Firestore com selo "' + BADGE_META[badgeKey].label + '"! O mural público já foi atualizado na hora.', true);
         })
         .catch(function (err) {
-          var msg = err && err.message ? err.message : 'Erro ao publicar no GitHub.';
-          showFeedback(msg + ' (Suas alterações continuam salvas aqui no navegador.)', true);
+          showFeedback(formatErrorMessage(err, 'Erro ao salvar no Firestore.'), true);
         })
         .finally(function () {
-          publishBtn.disabled = false;
-          publishBtn.textContent = originalText;
+          if (submitBtn) {
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Adicionar / Atualizar';
+          }
         });
     });
   }
 
-  if (resetDraftBtn) {
-    resetDraftBtn.addEventListener('click', function () {
-      clearDraft();
-      contributors = Array.isArray(remoteContributors) ? remoteContributors.slice() : [];
-      renderContributorsList();
-      showFeedback('Rascunho local descartado; lista restaurada do site publicado.');
+  if (importJsonBtn) {
+    importJsonBtn.addEventListener('click', function () {
+      if (!isOwner() || !window.tpContributorsStore || !seedContributors.length) return;
+      importJsonBtn.disabled = true;
+      importJsonBtn.textContent = 'Importando…';
+      window.tpContributorsStore.importContributors(seedContributors)
+        .then(function (count) {
+          showFeedback(count + ' registro(s) importado(s) para o Firestore com sucesso!', true);
+        })
+        .catch(function (err) {
+          showFeedback(formatErrorMessage(err, 'Erro ao importar contributors.json.'), true);
+        })
+        .finally(function () {
+          importJsonBtn.disabled = false;
+          importJsonBtn.textContent = 'Importar base inicial';
+        });
     });
   }
 
@@ -388,13 +371,13 @@
     copyJsonBtn.addEventListener('click', function () {
       var jsonStr = buildJsonString();
       if (!navigator.clipboard) {
-        showFeedback('Não foi possível copiar automaticamente; use "Baixar JSON".');
+        showFeedback('Não foi possível copiar automaticamente; use "Baixar backup JSON".');
         return;
       }
       navigator.clipboard.writeText(jsonStr).then(function () {
-        showFeedback('JSON copiado para a área de transferência!');
+        showFeedback('Backup JSON copiado para a área de transferência!');
       }).catch(function () {
-        showFeedback('Não foi possível copiar; use "Baixar JSON".');
+        showFeedback('Não foi possível copiar; use "Baixar backup JSON".');
       });
     });
   }
@@ -410,14 +393,8 @@
       a.click();
       a.remove();
       window.setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-      showFeedback('Arquivo contributors.json baixado!');
+      showFeedback('Backup contributors.json baixado!');
     });
-  }
-
-  var initialDraft = readDraft();
-  if (initialDraft) {
-    contributors = initialDraft.contributors.slice();
-    renderContributorsList();
   }
 
   fetch('./sponsors.json?_=' + Date.now(), { cache: 'no-store' })
@@ -432,27 +409,17 @@
   fetch('./contributors.json?_=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
-      remoteContributors = data && Array.isArray(data.contributors) ? data.contributors.slice() : [];
-      var draft = readDraft();
-      if (draft && draft.dirty) {
-        if (listsMatch(draft.contributors, remoteContributors)) {
-          clearDraft();
-          contributors = remoteContributors.slice();
-        } else {
-          contributors = draft.contributors.slice();
-          showFeedback('Rascunho local carregado — suas edições estão salvas aqui. Clique em "Publicar no GitHub" para enviar para todos.', true);
-        }
-      } else {
-        contributors = remoteContributors.slice();
-      }
-      renderContributorsList();
+      seedContributors = data && Array.isArray(data.contributors) ? data.contributors.slice() : [];
+      syncImportButton();
     })
-    .catch(function () {
-      if (!contributors.length) {
-        contributors = [];
-        renderContributorsList();
-      }
-    });
+    .catch(function () {});
+
+  window.addEventListener('pagehide', function () {
+    if (typeof unsubscribeLive === 'function') {
+      unsubscribeLive();
+      unsubscribeLive = null;
+    }
+  });
 
   document.addEventListener('tp:authchange', syncAccess);
   document.addEventListener('DOMContentLoaded', syncAccess);

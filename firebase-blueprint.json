@@ -1,0 +1,118 @@
+{
+  "entities": {
+    "Contributor": {
+      "title": "Contributor",
+      "description": "Public contributor or team member displayed on the Termprism community mural.",
+      "type": "object",
+      "properties": {
+        "login": {
+          "type": "string",
+          "description": "GitHub username without leading @.",
+          "minLength": 1,
+          "maxLength": 40,
+          "pattern": "^[A-Za-z0-9-]+$"
+        },
+        "name": {
+          "type": "string",
+          "description": "Display name shown on the mural card.",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "badge": {
+          "type": "string",
+          "description": "Seal tier assigned in the admin console.",
+          "enum": ["owner", "maintainer", "code", "reviewer", "tester", "docs", "contributor"]
+        },
+        "role": {
+          "type": "string",
+          "description": "Public role or contribution summary.",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "avatarUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Public HTTPS avatar image URL.",
+          "minLength": 1,
+          "maxLength": 300,
+          "pattern": "^https://"
+        },
+        "profileUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Public HTTPS GitHub profile URL.",
+          "minLength": 1,
+          "maxLength": 200,
+          "pattern": "^https://"
+        },
+        "highlightUrl": {
+          "type": "string",
+          "format": "uri",
+          "description": "Optional HTTPS link to PR, commit, or issue.",
+          "minLength": 0,
+          "maxLength": 300,
+          "pattern": "^($|https://)"
+        },
+        "order": {
+          "type": "integer",
+          "description": "Zero-based display sort order within the badge tier."
+        },
+        "ownerUid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the admin who created the record.",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp."
+        }
+      },
+      "required": [
+        "login",
+        "name",
+        "badge",
+        "role",
+        "avatarUrl",
+        "profileUrl",
+        "highlightUrl",
+        "order",
+        "ownerUid",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Server-managed administrator allowlist record.",
+      "type": "object",
+      "properties": {
+        "role": {
+          "type": "string",
+          "enum": ["admin"]
+        }
+      },
+      "required": ["role"]
+    }
+  },
+  "firestore": {
+    "/contributors/{contributorId}": {
+      "schema": {
+        "$ref": "#/entities/Contributor"
+      },
+      "description": "Publicly readable community contributors managed exclusively by verified project admins."
+    },
+    "/admins/{userId}": {
+      "schema": {
+        "$ref": "#/entities/AdminRole"
+      },
+      "description": "Restricted admin UID records checked by Firestore rules."
+    }
+  }
+}

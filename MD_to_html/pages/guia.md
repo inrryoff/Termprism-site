@@ -28,7 +28,7 @@ make test WERROR=1
 | `make sanitize` | Executa testes com ASan e UBSan |
 | `make fuzz` | Fuzzing contínuo do parser (Linux + `clang`) |
 | `make calc` | Compila a ferramenta auxiliar `tools/calc` (Q16.16) |
-| `make wasm` | Gera a build WebAssembly em `build/ (e copia para Termprism-site/Termprism_site/wasm/)` |
+| `make wasm` | Gera WebAssembly em `build/` (ou direto em `WASM_OUT_DIR`, ex.: `../Termprism-site/Termprism_site/wasm`, criando a pasta automaticamente) |
 | `./build.sh --all` | Cross-compile para todas as plataformas suportadas |
 | `lizard .` | Verifica complexidade ciclomática (`CCN <= 15`) |
 | `make clean` | Remove artefatos de build |
