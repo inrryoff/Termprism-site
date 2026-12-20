@@ -4873,3 +4873,104 @@ html.tp-webgl-active .site-footer {
   background: rgba(8, 9, 13, 0.72);
 }
 /* ── Fim Round 6 ── */
+
+/* ── Round 7: Preto & Azul Claro + Virtualização de Cards ── */
+/* Fallback CSS em preto obsidiana e azul claro (sem roxo/hyperblue) */
+body {
+  background-color: #05070b;
+  background-image:
+    radial-gradient(ellipse 74% 52% at 22% 0%, rgba(125, 211, 252, 0.16), transparent 62%),
+    radial-gradient(ellipse 62% 46% at 82% 20%, rgba(186, 230, 253, 0.10), transparent 60%),
+    radial-gradient(ellipse 56% 42% at 48% 100%, rgba(56, 189, 248, 0.08), transparent 64%);
+  background-repeat: no-repeat;
+}
+
+.hero-media::after {
+  background: radial-gradient(ellipse 72% 58% at 62% 28%, rgba(125, 211, 252, 0.24), transparent 70%);
+}
+
+/* Cards translúcidos sobre o fade preto & azul claro */
+html.tp-webgl-active .bento-card,
+html.tp-webgl-active .story-card,
+html.tp-webgl-active .table-wrap,
+html.tp-webgl-active .sandbox-shell,
+html.tp-webgl-active .code-panel,
+html.tp-webgl-active .route-card,
+html.tp-webgl-active .catalog-card,
+html.tp-webgl-active .diagram-card,
+html.tp-webgl-active .admin-panel-card,
+html.tp-webgl-active .admin-stat-card,
+html.tp-webgl-active .sponsor-invite-card,
+html.tp-webgl-active .sponsor-embed-card,
+html.tp-webgl-active .sponsor-iframe-card,
+html.tp-webgl-active .sponsor-consent-gate {
+  background: linear-gradient(165deg, rgba(10, 15, 23, 0.72) 0%, rgba(6, 9, 14, 0.80) 100%);
+  border-color: rgba(125, 211, 252, 0.12);
+}
+
+html.tp-webgl-active .bento-card:hover,
+html.tp-webgl-active .story-card:hover,
+html.tp-webgl-active .route-card:hover,
+html.tp-webgl-active .catalog-card:hover,
+html.tp-webgl-active .diagram-card:hover,
+html.tp-webgl-active .admin-stat-card:hover,
+html.tp-webgl-active .sponsor-invite-card:hover {
+  border-color: rgba(125, 211, 252, 0.34);
+}
+
+html.tp-webgl-active .gallery-card {
+  background: linear-gradient(165deg, rgba(10, 15, 23, 0.78) 0%, rgba(6, 9, 14, 0.86) 100%);
+  border-color: rgba(125, 211, 252, 0.10);
+}
+
+html.tp-webgl-active .gallery-card:hover {
+  border-color: rgba(125, 211, 252, 0.36);
+}
+
+html.tp-webgl-active .metrics-strip {
+  background: rgba(6, 10, 16, 0.58);
+}
+
+html.tp-webgl-active .site-footer {
+  background: rgba(5, 7, 11, 0.70);
+}
+
+/* Otimização pesada para listas grandes de cards no celular */
+.gallery-card {
+  contain: layout style paint;
+}
+
+.sponsor-card {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 210px;
+  contain: layout style paint;
+}
+
+/* Libera GPU/VRAM e pausa animações apenas dos cards fora da tela */
+.sponsor-card.tp-card-offscreen,
+.sponsor-card.tp-card-offscreen *,
+.sponsor-card.tp-card-offscreen *::before,
+.sponsor-card.tp-card-offscreen *::after {
+  animation-play-state: paused !important;
+  will-change: auto !important;
+}
+
+@media (max-width: 768px) {
+  .sponsor-card,
+  .gallery-card {
+    box-shadow: none;
+  }
+
+  .tp-owner-fx .tp-owner-ring,
+  .tp-owner-fx .tp-owner-slash,
+  .tp-owner-fx .tp-owner-star,
+  .tp-fx-aurora-wave,
+  .tp-fx-mote,
+  .tp-fx-stream,
+  .tp-fx-radar,
+  .tp-fx-trace,
+  .tp-fx-ember {
+    will-change: auto;
+  }
+}
+/* ── Fim Round 7 ── */

@@ -354,6 +354,54 @@
     }
   }
 
+  // ── Round 7: Pausa animações de cards fora da tela ──
+  function initSponsorCardVisibility() {
+    if (typeof IntersectionObserver !== 'function') return;
+    var io = new IntersectionObserver(function (entries) {
+      for (var i = 0; i < entries.length; i++) {
+        var entry = entries[i];
+        var card = entry.target;
+        if (entry.isIntersecting) {
+          card.classList.remove('tp-card-offscreen');
+        } else {
+          card.classList.add('tp-card-offscreen');
+        }
+      }
+    }, { rootMargin: '140px 0px 140px 0px', threshold: 0.01 });
+
+    function observeCards() {
+      var cards = document.querySelectorAll('.sponsor-card');
+      for (var i = 0; i < cards.length; i++) {
+        var c = cards[i];
+        if (c.dataset.tpVisBound === '1') continue;
+        c.dataset.tpVisBound = '1';
+        io.observe(c);
+      }
+    }
+
+    var scheduled = false;
+    function scheduleObserve() {
+      if (scheduled) return;
+      scheduled = true;
+      window.requestAnimationFrame(function () {
+        scheduled = false;
+        observeCards();
+      });
+    }
+
+    observeCards();
+    if (typeof MutationObserver === 'function' && document.body) {
+      var mo = new MutationObserver(scheduleObserve);
+      mo.observe(document.body, { childList: true, subtree: true });
+    }
+  }
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', initSponsorCardVisibility, { once: true });
+  } else {
+    initSponsorCardVisibility();
+  }
+  // ── Fim Round 7 ──
+
   window.tpCardFx = {
     PRESETS: PRESETS,
     SEAL_ANIMS: SEAL_ANIMS,

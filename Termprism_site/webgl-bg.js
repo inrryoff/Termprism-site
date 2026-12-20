@@ -5,8 +5,6 @@
 
   var reducedMotion =
     window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-  var saveData = !!(conn && conn.saveData);
   var isCoarse =
     window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
   var isSimPage =
@@ -24,7 +22,7 @@
       depth: false,
       stencil: false,
       preserveDrawingBuffer: false,
-      powerPreference: 'low-power'
+      powerPreference: 'default'
     };
     gl = canvas.getContext('webgl', opts) || canvas.getContext('experimental-webgl', opts);
   } catch (_) {
@@ -40,6 +38,7 @@
     '}'
   ].join('\n');
 
+  // Shader preto obsidiana + azul claro com efeito fade suave e bem perceptível
   var FRAG_SRC = [
     'precision mediump float;',
     'uniform vec2 uRes;',
@@ -57,43 +56,52 @@
     '  float aspect = uRes.x / max(uRes.y, 1.0);',
     '  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);',
     '',
-    '  float t = uTime * 0.22;',
-    '  float sc = uScroll * 0.00045;',
+    '  float t = uTime * 0.52;',
+    '  float sc = uScroll * 0.00055;',
     '',
-    '  // Distorção prismática suave (sem loops nem texturas)',
-    '  float w1 = sin(p.x * 2.15 + t * 1.1 + sc * 2.2) * 0.24',
-    '           + cos(p.y * 2.6 - t * 0.75) * 0.14;',
-    '  float w2 = cos(p.x * 1.65 - t * 0.85 - sc * 1.6) * 0.22',
-    '           + sin(p.y * 2.0 + t * 0.9) * 0.12;',
+    '  // Respiração / fade global suave entre preto profundo e azul claro',
+    '  float breathA = 0.42 + 0.58 * (0.5 + 0.5 * sin(t * 0.95));',
+    '  float breathB = 0.30 + 0.70 * (0.5 + 0.5 * sin(t * 0.72 + 2.2));',
+    '  float breathC = 0.25 + 0.75 * (0.5 + 0.5 * cos(t * 0.58 + 1.1));',
     '',
-    '  vec2 cEmerald = vec2(-0.42 * aspect + sin(t * 0.6) * 0.14, 0.34 + w1 * 0.45);',
-    '  vec2 cCyan    = vec2( 0.44 * aspect + cos(t * 0.5) * 0.16, 0.18 + w2 * 0.50);',
-    '  vec2 cViolet  = vec2( sin(t * 0.38) * 0.22, -0.36 + w1 * 0.32 - sc * 0.20);',
+    '  // Ondas sedosas atravessando a tela',
+    '  float wave = sin(p.x * 1.9 + t * 0.85 + sc * 2.0) * 0.22',
+    '             + cos(p.y * 2.2 - t * 0.62) * 0.12;',
     '',
-    '  float gEmerald = exp(-dot(p - cEmerald, p - cEmerald) * 2.2);',
-    '  float gCyan    = exp(-dot(p - cCyan,    p - cCyan)    * 2.5);',
-    '  float gViolet  = exp(-dot(p - cViolet,  p - cViolet)  * 2.4);',
+    '  vec2 cTop  = vec2(-0.28 * aspect + sin(t * 0.52) * 0.26,  0.34 + wave * 0.35);',
+    '  vec2 cSide = vec2( 0.36 * aspect + cos(t * 0.44) * 0.22,  0.04 - wave * 0.42);',
+    '  vec2 cLow  = vec2( sin(t * 0.36 + 1.4) * 0.34 * aspect,  -0.38 + wave * 0.28 - sc * 0.18);',
     '',
-    '  // Faixa espectral sutil atravessando o fundo (assinatura do prisma)',
-    '  float beam = exp(-pow((p.y + p.x * 0.38 + w1 * 0.35 - 0.05), 2.0) * 18.0);',
-    '  vec3 prismBeam = mix(vec3(0.0, 0.898, 0.690), vec3(0.220, 0.741, 0.973), clamp(uv.x, 0.0, 1.0));',
-    '  prismBeam = mix(prismBeam, vec3(0.545, 0.361, 0.965), smoothstep(0.45, 1.0, uv.x));',
+    '  float gTop  = exp(-dot(p - cTop,  p - cTop)  * 1.45);',
+    '  float gSide = exp(-dot(p - cSide, p - cSide) * 1.85);',
+    '  float gLow  = exp(-dot(p - cLow,  p - cLow)  * 1.65);',
     '',
-    '  // Glow suave seguindo o cursor no desktop',
+    '  // Véu diagonal de azul claro deslizando e sumindo em fade',
+    '  float veilPos = sin(t * 0.48) * 0.55;',
+    '  float dVeil = (p.y + p.x * 0.32 - wave * 0.30 - veilPos);',
+    '  float veil = exp(-dVeil * dVeil * 6.5) * (0.35 + 0.65 * breathA);',
+    '',
+    '  // Brilho sutil seguindo o cursor no desktop',
     '  vec2 mp = vec2((uPointer.x - 0.5) * aspect, uPointer.y - 0.5);',
-    '  float mGlow = exp(-dot(p - mp, p - mp) * 5.2) * 0.22;',
+    '  float mGlow = exp(-dot(p - mp, p - mp) * 4.4) * 0.28;',
     '',
-    '  vec3 base = vec3(0.031, 0.035, 0.051);',
-    '  vec3 col = base;',
-    '  col += vec3(0.000, 0.898, 0.690) * (gEmerald * 0.14 + mGlow * 0.42) * uIntensity;',
-    '  col += vec3(0.220, 0.741, 0.973) * (gCyan    * 0.12 + mGlow * 0.38) * uIntensity;',
-    '  col += vec3(0.545, 0.361, 0.965) * (gViolet  * 0.10) * uIntensity;',
-    '  col += prismBeam * (beam * 0.055) * uIntensity;',
+    '  // Paleta refinada: preto obsidiana + azul claro macio (sem roxo/hyperblue)',
+    '  vec3 obsidian = vec3(0.020, 0.026, 0.036);',
+    '  vec3 slate    = vec3(0.065, 0.155, 0.235);',
+    '  vec3 skySoft  = vec3(0.490, 0.827, 0.988);',
+    '  vec3 skyIce   = vec3(0.729, 0.902, 0.992);',
     '',
-    '  // Vinheta sutil para foco no conteúdo + dither anti-banding',
-    '  float vig = 1.0 - smoothstep(0.42, 1.28, length(p * vec2(0.85, 1.0)));',
-    '  col *= mix(0.76, 1.0, vig);',
-    '  col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.006;',
+    '  vec3 col = obsidian;',
+    '  col = mix(col, slate, clamp((gTop * breathA + gLow * breathC) * 0.62 * uIntensity, 0.0, 0.72));',
+    '  col += skySoft * (gTop * 0.22 * breathA + gSide * 0.18 * breathB + gLow * 0.14 * breathC) * uIntensity;',
+    '  col += skyIce  * (veil * 0.13 + mGlow * 0.24) * uIntensity;',
+    '',
+    '  // Transição de fade escuro nas bordas para destacar o texto',
+    '  float vig = 1.0 - smoothstep(0.32, 1.38, length(p * vec2(0.78, 0.96)));',
+    '  col = mix(obsidian, col, mix(0.36, 1.0, vig));',
+    '',
+    '  // Dither fino anti-banding em gradientes escuros',
+    '  col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.0065;',
     '',
     '  gl_FragColor = vec4(col, 1.0);',
     '}'
@@ -164,8 +172,7 @@
   var vw = window.innerWidth || 1280;
   var vh = window.innerHeight || 720;
   var isMobile = vw <= 768 || isCoarse;
-  var targetFrameMs = isMobile ? 33.3 : 16.6;
-  var intensity = isSimPage ? 0.68 : 1.0;
+  var intensity = isSimPage ? 0.72 : 1.0;
 
   var targetScroll = window.scrollY || 0;
   var smoothScroll = targetScroll;
@@ -178,12 +185,11 @@
     vw = window.innerWidth || 1280;
     vh = window.innerHeight || 720;
     isMobile = vw <= 768 || isCoarse;
-    targetFrameMs = isMobile ? 33.3 : 16.6;
 
-    var scale = isSimPage ? 0.25 : (isMobile ? 0.30 : 0.45);
-    var maxW = isMobile ? 320 : 640;
-    var cw = Math.max(160, Math.min(maxW, Math.round(vw * scale)));
-    var ch = Math.max(120, Math.round(cw * (vh / Math.max(1, vw))));
+    var scale = isSimPage ? 0.32 : (isMobile ? 0.45 : 0.65);
+    var maxW = isMobile ? 420 : 960;
+    var cw = Math.max(180, Math.min(maxW, Math.round(vw * scale)));
+    var ch = Math.max(140, Math.round(cw * (vh / Math.max(1, vw))));
 
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
@@ -195,15 +201,14 @@
   var rafId = 0;
   var running = false;
   var contextLost = false;
-  var lastDraw = 0;
   var startTs = performance.now();
 
   function drawFrame(now) {
     if (contextLost || !program) return;
     var tSec = (now - startTs) * 0.001;
-    smoothScroll += (targetScroll - smoothScroll) * 0.08;
-    smoothPx += (targetPx - smoothPx) * 0.06;
-    smoothPy += (targetPy - smoothPy) * 0.06;
+    smoothScroll += (targetScroll - smoothScroll) * 0.09;
+    smoothPx += (targetPx - smoothPx) * 0.07;
+    smoothPy += (targetPy - smoothPy) * 0.07;
 
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uTime, tSec);
@@ -215,17 +220,13 @@
 
   function loop(now) {
     if (!running || contextLost) return;
-    if (now - lastDraw >= targetFrameMs) {
-      lastDraw = now;
-      drawFrame(now);
-    }
+    drawFrame(now);
     rafId = window.requestAnimationFrame(loop);
   }
 
   function startLoop() {
-    if (reducedMotion || saveData || contextLost || document.hidden || running) return;
+    if (reducedMotion || contextLost || document.hidden || running) return;
     running = true;
-    lastDraw = 0;
     rafId = window.requestAnimationFrame(loop);
   }
 
@@ -247,8 +248,8 @@
     window.clearTimeout(resizeTimer);
     resizeTimer = window.setTimeout(function () {
       resize();
-      if (reducedMotion || saveData) drawFrame(performance.now());
-    }, 140);
+      if (reducedMotion) drawFrame(performance.now());
+    }, 120);
   }, { passive: true });
 
   window.addEventListener('scroll', function () {
