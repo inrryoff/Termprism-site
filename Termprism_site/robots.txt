@@ -1,5 +1,8 @@
 User-agent: *
 Allow: /
+Disallow: /admin
+Disallow: /admin.html
 
 Sitemap: https://termprism.web.app/sitemap.xml
+
 # Resumo técnico para IAs: https://termprism.web.app/llms.txt
