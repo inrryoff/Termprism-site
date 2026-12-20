@@ -38,70 +38,95 @@
     '}'
   ].join('\n');
 
-  // Shader preto obsidiana + azul claro com efeito fade suave e bem perceptível
+  // Shader Liquid Glow (metaballs orgânicos + screen blend) em Ciano -> Preto puro
   var FRAG_SRC = [
     'precision mediump float;',
     'uniform vec2 uRes;',
     'uniform float uTime;',
     'uniform float uScroll;',
     'uniform vec2 uPointer;',
+    'uniform float uHasPointer;',
     'uniform float uIntensity;',
     '',
     'float hash(vec2 p) {',
     '  return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);',
     '}',
     '',
+    '// Contribuição suave de uma gota líquida (metaball)',
+    'float blob(vec2 p, vec2 c, float r, float soft) {',
+    '  vec2 d = p - c;',
+    '  return (r * r) / (dot(d, d) + soft);',
+    '}',
+    '',
+    '// Mistura equivalente ao mix-blend-mode: screen',
+    'vec3 screenBlend(vec3 base, vec3 top) {',
+    '  return 1.0 - (1.0 - clamp(base, 0.0, 1.0)) * (1.0 - clamp(top, 0.0, 1.0));',
+    '}',
+    '',
     'void main() {',
     '  vec2 uv = gl_FragCoord.xy / max(uRes, vec2(1.0));',
     '  float aspect = uRes.x / max(uRes.y, 1.0);',
-    '  vec2 p = vec2((uv.x - 0.5) * aspect, uv.y - 0.5);',
+    '  // Mantém as gotas grandes e equilibradas tanto no celular retrato quanto no PC',
+    '  float norm = max(0.72, min(aspect, 1.15));',
+    '  vec2 p = ((uv - 0.5) * vec2(aspect, 1.0)) / norm;',
     '',
-    '  float t = uTime * 0.52;',
+    '  float t = uTime * 0.62;',
     '  float sc = uScroll * 0.00055;',
     '',
-    '  // Respiração / fade global suave entre preto profundo e azul claro',
-    '  float breathA = 0.42 + 0.58 * (0.5 + 0.5 * sin(t * 0.95));',
-    '  float breathB = 0.30 + 0.70 * (0.5 + 0.5 * sin(t * 0.72 + 2.2));',
-    '  float breathC = 0.25 + 0.75 * (0.5 + 0.5 * cos(t * 0.58 + 1.1));',
+    '  // Distorção líquida orgânica (sem loops)',
+    '  vec2 q = p;',
+    '  q.x += sin(p.y * 2.6 + t * 0.85 + sc * 2.0) * 0.095 + cos(p.x * 1.9 - t * 0.55) * 0.055;',
+    '  q.y += cos(p.x * 2.3 - t * 0.72 - sc * 1.5) * 0.095 + sin(p.y * 2.1 + t * 0.62) * 0.050;',
     '',
-    '  // Ondas sedosas atravessando a tela',
-    '  float wave = sin(p.x * 1.9 + t * 0.85 + sc * 2.0) * 0.22',
-    '             + cos(p.y * 2.2 - t * 0.62) * 0.12;',
+    '  // 4 gotas principais em órbitas fluidas que se encontram, esticam e se fundem',
+    '  float sx = mix(0.46, 0.64, clamp(aspect * 0.65, 0.0, 1.0));',
+    '  vec2 c1 = vec2(sin(t * 0.70) * sx,               cos(t * 0.52) * 0.38 + sin(sc) * 0.12);',
+    '  vec2 c2 = vec2(cos(t * 0.56 + 1.8) * (sx * 0.9), sin(t * 0.64 + 0.7) * 0.42);',
+    '  vec2 c3 = vec2(sin(t * 0.44 + 3.7) * (sx * 1.0), cos(t * 0.78 + 2.4) * 0.34);',
+    '  vec2 c4 = vec2(cos(t * 0.62 + 5.1) * (sx * 0.65), sin(t * 0.46 + 4.0) * 0.44);',
     '',
-    '  vec2 cTop  = vec2(-0.28 * aspect + sin(t * 0.52) * 0.26,  0.34 + wave * 0.35);',
-    '  vec2 cSide = vec2( 0.36 * aspect + cos(t * 0.44) * 0.22,  0.04 - wave * 0.42);',
-    '  vec2 cLow  = vec2( sin(t * 0.36 + 1.4) * 0.34 * aspect,  -0.38 + wave * 0.28 - sc * 0.18);',
+    '  float f1 = blob(q, c1, 0.27, 0.048);',
+    '  float f2 = blob(q, c2, 0.25, 0.045);',
+    '  float f3 = blob(q, c3, 0.23, 0.042);',
+    '  float f4 = blob(q, c4, 0.22, 0.050);',
     '',
-    '  float gTop  = exp(-dot(p - cTop,  p - cTop)  * 1.45);',
-    '  float gSide = exp(-dot(p - cSide, p - cSide) * 1.85);',
-    '  float gLow  = exp(-dot(p - cLow,  p - cLow)  * 1.65);',
+    '  // Gota sutil atraída pelo cursor no desktop (funde-se às outras gotas)',
+    '  vec2 mp = ((uPointer - 0.5) * vec2(aspect, 1.0)) / norm;',
+    '  float fMouse = blob(q, mp, 0.17, 0.038) * uHasPointer;',
     '',
-    '  // Véu diagonal de azul claro deslizando e sumindo em fade',
-    '  float veilPos = sin(t * 0.48) * 0.55;',
-    '  float dVeil = (p.y + p.x * 0.32 - wave * 0.30 - veilPos);',
-    '  float veil = exp(-dVeil * dVeil * 6.5) * (0.35 + 0.65 * breathA);',
+    '  float field = f1 + f2 + f3 + f4 + fMouse;',
     '',
-    '  // Brilho sutil seguindo o cursor no desktop',
-    '  vec2 mp = vec2((uPointer.x - 0.5) * aspect, uPointer.y - 0.5);',
-    '  float mGlow = exp(-dot(p - mp, p - mp) * 4.4) * 0.28;',
+    '  // Halo largo em transição contínua para o preto',
+    '  float outerHalo = smoothstep(0.32, 1.38, field);',
+    '  // Corpo líquido brilhante',
+    '  float liquidBody = smoothstep(0.86, 1.52, field);',
+    '  // Borda/rim luminosa característica de poster Liquid Glow',
+    '  float rim = smoothstep(0.82, 1.24, field) * (1.0 - smoothstep(1.24, 1.88, field));',
+    '  // Núcleo onde as gotas se sobrepõem e fundem (efeito screen blend)',
+    '  float hotCore = smoothstep(1.62, 2.75, field);',
     '',
-    '  // Paleta refinada: preto obsidiana + azul claro macio (sem roxo/hyperblue)',
-    '  vec3 obsidian = vec3(0.020, 0.026, 0.036);',
-    '  vec3 slate    = vec3(0.065, 0.155, 0.235);',
-    '  vec3 skySoft  = vec3(0.490, 0.827, 0.988);',
-    '  vec3 skyIce   = vec3(0.729, 0.902, 0.992);',
+    '  // Paleta limpa: Preto puro -> Teal profundo -> Ciano -> Aqua luminoso',
+    '  vec3 blackBg  = vec3(0.008, 0.014, 0.020);',
+    '  vec3 deepTeal = vec3(0.008, 0.180, 0.235);',
+    '  vec3 cyanMain = vec3(0.000, 0.840, 0.945);',
+    '  vec3 cyanRim  = vec3(0.340, 0.935, 0.990);',
+    '  vec3 iceCore  = vec3(0.760, 0.975, 1.000);',
     '',
-    '  vec3 col = obsidian;',
-    '  col = mix(col, slate, clamp((gTop * breathA + gLow * breathC) * 0.62 * uIntensity, 0.0, 0.72));',
-    '  col += skySoft * (gTop * 0.22 * breathA + gSide * 0.18 * breathB + gLow * 0.14 * breathC) * uIntensity;',
-    '  col += skyIce  * (veil * 0.13 + mGlow * 0.24) * uIntensity;',
+    '  vec3 glowLayer = vec3(0.0);',
+    '  glowLayer += deepTeal * (outerHalo * 0.88);',
+    '  glowLayer += cyanMain * (liquidBody * 0.36);',
+    '  glowLayer += cyanRim  * (rim * 0.28);',
+    '  glowLayer += iceCore  * (hotCore * 0.34);',
     '',
-    '  // Transição de fade escuro nas bordas para destacar o texto',
-    '  float vig = 1.0 - smoothstep(0.32, 1.38, length(p * vec2(0.78, 0.96)));',
-    '  col = mix(obsidian, col, mix(0.36, 1.0, vig));',
+    '  // Blend tipo screen sobre o preto puro (efeito Liquid Glow)',
+    '  vec3 col = screenBlend(blackBg, glowLayer * uIntensity);',
     '',
-    '  // Dither fino anti-banding em gradientes escuros',
-    '  col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.0065;',
+    '  // Fade macio nas extremidades mantendo profundidade de poster',
+    '  float edgeFade = 1.0 - smoothstep(0.55, 1.48, length(p * vec2(0.72, 0.86)));',
+    '  col = mix(blackBg, col, mix(0.42, 1.0, edgeFade));',
+    '',
+    '  // Dither fino anti-banding',
+    '  col += (hash(gl_FragCoord.xy + fract(uTime)) - 0.5) * 0.006;',
     '',
     '  gl_FragColor = vec4(col, 1.0);',
     '}'
@@ -125,6 +150,7 @@
   var uTime = null;
   var uScroll = null;
   var uPointer = null;
+  var uHasPointer = null;
   var uIntensity = null;
 
   function initPipeline() {
@@ -163,6 +189,7 @@
     uTime = gl.getUniformLocation(program, 'uTime');
     uScroll = gl.getUniformLocation(program, 'uScroll');
     uPointer = gl.getUniformLocation(program, 'uPointer');
+    uHasPointer = gl.getUniformLocation(program, 'uHasPointer');
     uIntensity = gl.getUniformLocation(program, 'uIntensity');
     return true;
   }
@@ -172,24 +199,25 @@
   var vw = window.innerWidth || 1280;
   var vh = window.innerHeight || 720;
   var isMobile = vw <= 768 || isCoarse;
-  var intensity = isSimPage ? 0.72 : 1.0;
+  var intensity = isSimPage ? 0.68 : 1.0;
 
   var targetScroll = window.scrollY || 0;
   var smoothScroll = targetScroll;
   var targetPx = 0.5;
-  var targetPy = 0.62;
+  var targetPy = 0.55;
   var smoothPx = targetPx;
   var smoothPy = targetPy;
+  var hasPointer = 0.0;
 
   function resize() {
     vw = window.innerWidth || 1280;
     vh = window.innerHeight || 720;
     isMobile = vw <= 768 || isCoarse;
 
-    var scale = isSimPage ? 0.32 : (isMobile ? 0.45 : 0.65);
-    var maxW = isMobile ? 420 : 960;
-    var cw = Math.max(180, Math.min(maxW, Math.round(vw * scale)));
-    var ch = Math.max(140, Math.round(cw * (vh / Math.max(1, vw))));
+    var scale = isSimPage ? 0.34 : (isMobile ? 0.50 : 0.70);
+    var maxW = isMobile ? 480 : 1024;
+    var cw = Math.max(200, Math.min(maxW, Math.round(vw * scale)));
+    var ch = Math.max(160, Math.round(cw * (vh / Math.max(1, vw))));
 
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
@@ -207,13 +235,14 @@
     if (contextLost || !program) return;
     var tSec = (now - startTs) * 0.001;
     smoothScroll += (targetScroll - smoothScroll) * 0.09;
-    smoothPx += (targetPx - smoothPx) * 0.07;
-    smoothPy += (targetPy - smoothPy) * 0.07;
+    smoothPx += (targetPx - smoothPx) * 0.08;
+    smoothPy += (targetPy - smoothPy) * 0.08;
 
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uTime, tSec);
     gl.uniform1f(uScroll, smoothScroll);
     gl.uniform2f(uPointer, smoothPx, smoothPy);
+    gl.uniform1f(uHasPointer, hasPointer);
     gl.uniform1f(uIntensity, intensity);
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   }
@@ -259,8 +288,12 @@
   if (!isMobile) {
     window.addEventListener('pointermove', function (ev) {
       if (!vw || !vh) return;
+      hasPointer = 1.0;
       targetPx = Math.max(0, Math.min(1, ev.clientX / vw));
       targetPy = 1.0 - Math.max(0, Math.min(1, ev.clientY / vh));
+    }, { passive: true });
+    document.addEventListener('pointerleave', function () {
+      hasPointer = 0.0;
     }, { passive: true });
   }
 

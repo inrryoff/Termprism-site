@@ -4974,3 +4974,65 @@ html.tp-webgl-active .site-footer {
   }
 }
 /* ── Fim Round 7 ── */
+
+/* ── Round 8: Liquid Glow Ciano -> Preto ── */
+/* Fallback CSS em preto profundo + glow ciano líquido */
+body {
+  background-color: #020406;
+  background-image:
+    radial-gradient(ellipse 56% 48% at 24% 26%, rgba(0, 216, 245, 0.22), transparent 64%),
+    radial-gradient(ellipse 48% 42% at 76% 58%, rgba(6, 182, 212, 0.18), transparent 66%),
+    radial-gradient(ellipse 42% 36% at 50% 92%, rgba(103, 232, 249, 0.12), transparent 64%);
+  background-repeat: no-repeat;
+}
+
+.hero-media::after {
+  background: radial-gradient(ellipse 70% 56% at 62% 28%, rgba(0, 216, 245, 0.26), transparent 70%);
+}
+
+/* Cards escuros translúcidos destacando o Liquid Glow ciano atrás */
+html.tp-webgl-active .bento-card,
+html.tp-webgl-active .story-card,
+html.tp-webgl-active .table-wrap,
+html.tp-webgl-active .sandbox-shell,
+html.tp-webgl-active .code-panel,
+html.tp-webgl-active .route-card,
+html.tp-webgl-active .catalog-card,
+html.tp-webgl-active .diagram-card,
+html.tp-webgl-active .admin-panel-card,
+html.tp-webgl-active .admin-stat-card,
+html.tp-webgl-active .sponsor-invite-card,
+html.tp-webgl-active .sponsor-embed-card,
+html.tp-webgl-active .sponsor-iframe-card,
+html.tp-webgl-active .sponsor-consent-gate {
+  background: linear-gradient(165deg, rgba(6, 11, 16, 0.72) 0%, rgba(3, 6, 9, 0.82) 100%);
+  border-color: rgba(103, 232, 249, 0.14);
+}
+
+html.tp-webgl-active .bento-card:hover,
+html.tp-webgl-active .story-card:hover,
+html.tp-webgl-active .route-card:hover,
+html.tp-webgl-active .catalog-card:hover,
+html.tp-webgl-active .diagram-card:hover,
+html.tp-webgl-active .admin-stat-card:hover,
+html.tp-webgl-active .sponsor-invite-card:hover {
+  border-color: rgba(0, 216, 245, 0.40);
+}
+
+html.tp-webgl-active .gallery-card {
+  background: linear-gradient(165deg, rgba(6, 11, 16, 0.78) 0%, rgba(3, 6, 9, 0.86) 100%);
+  border-color: rgba(103, 232, 249, 0.12);
+}
+
+html.tp-webgl-active .gallery-card:hover {
+  border-color: rgba(0, 216, 245, 0.42);
+}
+
+html.tp-webgl-active .metrics-strip {
+  background: rgba(4, 8, 12, 0.56);
+}
+
+html.tp-webgl-active .site-footer {
+  background: rgba(2, 4, 6, 0.72);
+}
+/* ── Fim Round 8 ── */
