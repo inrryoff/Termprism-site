@@ -101,7 +101,7 @@
       item.devRole || '',
       item.cardFx || '',
       item.sealAnim || '',
-      item.createdAt || ''
+      typeof item.createdAt === 'string' ? item.createdAt.slice(0, 10) : ''
     ].join('|');
   }
 
@@ -1364,21 +1364,32 @@
     });
 
     var nextMap = Object.create(null);
-    var desiredNodes = desired.map(function (spec) {
+    var seenKeys = Object.create(null);
+    var desiredNodes = [];
+    desired.forEach(function (spec) {
+      if (seenKeys[spec.key]) return;
+      seenKeys[spec.key] = true;
       var cached = muralNodeMap[spec.key];
       if (cached && cached.sig === spec.sig && cached.node) {
         nextMap[spec.key] = cached;
-        return cached.node;
+        desiredNodes.push(cached.node);
+        return;
+      }
+      // Remove o nó antigo quando a assinatura do mesmo card muda
+      if (cached && cached.node && cached.node.parentNode === grid) {
+        cached.node.remove();
       }
       var node = spec.build();
       node.setAttribute('data-mural-key', spec.key);
       nextMap[spec.key] = { node: node, sig: spec.sig };
-      return node;
+      desiredNodes.push(node);
     });
 
     Object.keys(muralNodeMap).forEach(function (oldKey) {
-      if (!nextMap[oldKey] && muralNodeMap[oldKey].node && muralNodeMap[oldKey].node.parentNode === grid) {
-        muralNodeMap[oldKey].node.remove();
+      var prev = muralNodeMap[oldKey];
+      var next = nextMap[oldKey];
+      if (prev && prev.node && prev.node.parentNode === grid && (!next || next.node !== prev.node)) {
+        prev.node.remove();
       }
     });
 
@@ -1388,6 +1399,13 @@
         grid.insertBefore(node, currentAtIdx || null);
       }
     });
+
+    // Garante que nenhum nó órfão/duplicado permaneça no grid
+    while (grid.children.length > desiredNodes.length) {
+      var extra = grid.lastElementChild || grid.lastChild;
+      if (!extra) break;
+      extra.remove();
+    }
     muralNodeMap = nextMap;
   }
 
