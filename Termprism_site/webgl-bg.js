@@ -209,21 +209,82 @@
   var smoothPy = targetPy;
   var hasPointer = 0.0;
 
+  // Escala dinâmica pelo FPS real (100% em memória: sem cookies nem detecção de navegador)
+  var dynScale = 1.0;
+  var MIN_DYN_SCALE = 0.42;
+  var frameCapMs = 0;
+  var lastFrameTs = 0;
+  var lastDrawTs = 0;
+  var perfSum = 0;
+  var perfCount = 0;
+  var perfWindowMs = 0;
+  var goodWindows = 0;
+
+  function resetPerfWindow() {
+    lastFrameTs = 0;
+    perfSum = 0;
+    perfCount = 0;
+    perfWindowMs = 0;
+  }
+
   function resize() {
     vw = window.innerWidth || 1280;
     vh = window.innerHeight || 720;
     isMobile = vw <= 768 || isCoarse;
 
-    var scale = isSimPage ? 0.34 : (isMobile ? 0.50 : 0.70);
+    var baseScale = isSimPage ? 0.34 : (isMobile ? 0.50 : 0.70);
+    var scale = baseScale * dynScale;
     var maxW = isMobile ? 480 : 1024;
-    var cw = Math.max(200, Math.min(maxW, Math.round(vw * scale)));
-    var ch = Math.max(160, Math.round(cw * (vh / Math.max(1, vw))));
+    var cw = Math.max(128, Math.min(maxW, Math.round(vw * scale)));
+    var ch = Math.max(96, Math.round(cw * (vh / Math.max(1, vw))));
 
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
     }
     gl.viewport(0, 0, canvas.width, canvas.height);
+  }
+
+  function samplePerf(now) {
+    if (lastFrameTs === 0) {
+      lastFrameTs = now;
+      return;
+    }
+    var dt = now - lastFrameTs;
+    lastFrameTs = now;
+    // Ignora picos de troca de aba ou suspensão do SO
+    if (dt <= 0 || dt > 250) return;
+
+    perfSum += dt;
+    perfCount += 1;
+    perfWindowMs += dt;
+
+    // Aguarda pequeno aquecimento inicial e avalia em janelas de ~1s
+    if (now - startTs < 600 || perfWindowMs < 1000 || perfCount < 10) return;
+
+    var avgMs = perfSum / perfCount;
+    perfSum = 0;
+    perfCount = 0;
+    perfWindowMs = 0;
+
+    if (avgMs > 26.0) {
+      goodWindows = 0;
+      if (dynScale > MIN_DYN_SCALE) {
+        dynScale = Math.max(MIN_DYN_SCALE, +(dynScale - 0.15).toFixed(2));
+        resize();
+      } else if (avgMs > 40.0 && frameCapMs === 0) {
+        frameCapMs = 33.3;
+      }
+    } else if (avgMs < 17.8 && dynScale < 1.0 && frameCapMs === 0) {
+      goodWindows += 1;
+      if (goodWindows >= 3) {
+        goodWindows = 0;
+        dynScale = Math.min(1.0, +(dynScale + 0.05).toFixed(2));
+        resize();
+      }
+    } else {
+      goodWindows = 0;
+    }
   }
 
   var rafId = 0;
@@ -249,13 +310,19 @@
 
   function loop(now) {
     if (!running || contextLost) return;
-    drawFrame(now);
+    samplePerf(now);
+    if (frameCapMs === 0 || now - lastDrawTs >= frameCapMs) {
+      lastDrawTs = now;
+      drawFrame(now);
+    }
     rafId = window.requestAnimationFrame(loop);
   }
 
   function startLoop() {
     if (reducedMotion || contextLost || document.hidden || running) return;
     running = true;
+    resetPerfWindow();
+    lastDrawTs = 0;
     rafId = window.requestAnimationFrame(loop);
   }
 
