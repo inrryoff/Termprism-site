@@ -8,7 +8,10 @@
       "**/.*",
       "**/_headers",
       "**/_redirects",
-      "**/node_modules/**"
+      "**/node_modules/**",
+      "assets/gifs/**",
+      "assets/hero-prism.jpg",
+      "assets/hero-prism.webp"
     ],
     "headers": [
       {

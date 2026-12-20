@@ -138,7 +138,7 @@ cat banner.txt | tprism -e waves --preset cyberpunk
 cat banner.txt | tprism -wr -R -s 2.5
 
 # Logs em tempo real (-L) com gradiente customizado
-tail -f /var/log/syslog | tprism -L --c1 "#00e5b0" --c2 "#38bdf8"
+tail -f /var/log/syslog | tprism -L -c1 "#00e5b0" -c2 "#38bdf8"
 
 # Renderização direta de arquivo em frame único (-S)
 tprism banner.txt --preset matrix -S`,
@@ -499,7 +499,7 @@ sudo make install`
     if (sim.quant > 0) flags.push(`-q ${sim.quant}`);
     if (sim.matte > 0) flags.push(`--fo ${sim.matte.toFixed(2)}`);
     if (sim.useCustomGrad && sim.preset === 'custom') {
-      flags.push(`--c1 "${rgbToHex(sim.c1)}" --c2 "${rgbToHex(sim.c2)}"`);
+      flags.push(`-c1 "${rgbToHex(sim.c1)}" -c2 "${rgbToHex(sim.c2)}"`);
     }
     if (sim.revealEffect !== 'none') flags.push(`-e ${sim.revealEffect}`);
     if (sim.alwaysReveal) flags.push('-wr');

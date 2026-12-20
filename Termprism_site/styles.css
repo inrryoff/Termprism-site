@@ -5061,3 +5061,28 @@ body {
 body > main {
   flex: 1 0 auto;
 }
+
+/* ── Shared WebGL Contributor Card Shaders ── */
+.tp-fx-webgl-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  object-fit: cover;
+  opacity: 0.72;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.sponsor-card[data-fx] > *:not(.tp-owner-fx) {
+  position: relative;
+  z-index: 1;
+}
+.sponsor-card .tp-owner-fx {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  z-index: 0;
+}
