@@ -28,6 +28,11 @@
     mobileNav.querySelectorAll('a').forEach((link) => {
       link.addEventListener('click', () => setOpen(false));
     });
+    document.addEventListener('click', (ev) => {
+      if (mobileNav.getAttribute('data-open') !== 'true') return;
+      if (mobileNav.contains(ev.target) || navToggle.contains(ev.target)) return;
+      setOpen(false);
+    });
     document.addEventListener('keydown', (ev) => {
       if (ev.key === 'Escape' && mobileNav.getAttribute('data-open') === 'true') {
         setOpen(false);
@@ -962,7 +967,6 @@ sudo make install`
   updateRuntimeLabel();
   fitTerminal();
   renderNow();
-  initWasmBridge();
 
   function tick(now) {
     const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
@@ -984,9 +988,22 @@ sudo make install`
       }
       renderNow();
     }
-      requestAnimationFrame(tick);
-    }
     requestAnimationFrame(tick);
+  }
+
+  let simBooted = false;
+  function startSimulatorAsync() {
+    if (simBooted) return;
+    simBooted = true;
+    lastTs = performance.now();
+    initWasmBridge();
+    requestAnimationFrame(tick);
+  }
+  const simShell = elOut.closest('.sandbox-shell') || document;
+  ['pointerdown', 'keydown'].forEach((evt) => {
+    simShell.addEventListener(evt, startSimulatorAsync, { once: true, passive: true });
+  });
+  window.setTimeout(startSimulatorAsync, 450);
   }
 
   // ── Round 4: Scroll reveal suave ──

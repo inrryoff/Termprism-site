@@ -23,6 +23,8 @@
   var openSimLink = document.getElementById('admin-open-sim');
   var form = document.getElementById('admin-contrib-form');
   var submitBtn = document.getElementById('admin-submit-btn');
+  var cancelBtn = document.getElementById('admin-cancel-btn');
+  var editingLogin = '';
   var badgeSelect = document.getElementById('contrib-badge');
   var fxPickerEl = document.getElementById('admin-fx-picker');
   var fxOptionsEl = document.getElementById('admin-fx-options');
@@ -395,8 +397,45 @@
     return JSON.stringify(payload, null, 2) + '\n';
   }
 
+  function setCancelVisible(show, isEditingExisting) {
+    if (cancelBtn) cancelBtn.hidden = !show;
+    if (submitBtn && !submitBtn.disabled) {
+      submitBtn.textContent = isEditingExisting ? 'Salvar alteração' : 'Adicionar / Atualizar';
+    }
+  }
+
+  function resetEditorForm(silent) {
+    if (!form) return;
+    form.reset();
+    editingLogin = '';
+    if (badgeSelect) badgeSelect.value = 'code';
+    selectedCardFx = 'circuit';
+    if (sealAnimSelect) sealAnimSelect.value = 'auto';
+    setCancelVisible(false, false);
+    renderFxPicker();
+    renderLivePreview(false);
+    if (!silent) showFeedback('Edição cancelada.', true);
+  }
+
+  if (cancelBtn) {
+    cancelBtn.addEventListener('click', function () {
+      resetEditorForm(false);
+    });
+  }
+
+  if (form) {
+    form.addEventListener('input', function () {
+      setCancelVisible(true, Boolean(editingLogin));
+    });
+    form.addEventListener('change', function () {
+      setCancelVisible(true, Boolean(editingLogin));
+    });
+  }
+
   function loadIntoForm(item) {
     if (!form || !item) return;
+    editingLogin = String(item.login || '').toLowerCase();
+    setCancelVisible(true, true);
     var loginEl = document.getElementById('contrib-login');
     var nameEl = document.getElementById('contrib-name');
     var roleEl = document.getElementById('contrib-role');
@@ -635,12 +674,7 @@
           var nextItem = Object.assign({}, saved.data);
           if (existingIdx >= 0) contributors[existingIdx] = nextItem;
           else contributors.push(nextItem);
-          form.reset();
-          if (badgeSelect) badgeSelect.value = 'code';
-          selectedCardFx = 'circuit';
-          if (sealAnimSelect) sealAnimSelect.value = 'auto';
-          renderFxPicker();
-          renderLivePreview(false);
+          resetEditorForm(true);
           renderContributorsList();
           showFeedback('Salvo no Firestore com selo "' + BADGE_META[badgeKey].label + '"! O mural público já foi atualizado na hora.', true);
         })

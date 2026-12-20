@@ -191,8 +191,8 @@
     cards: []
   };
 
-  var GL_W = 240;
-  var GL_H = 156;
+  var GL_W = 160;
+  var GL_H = 104;
 
   var VERT_SRC = [
     'attribute vec2 aPos;',
@@ -484,7 +484,9 @@
   } catch (_err) {
     isCoarse = false;
   }
-  var FRAME_INTERVAL = isCoarse ? 36 : 26;
+  var FRAME_INTERVAL = isCoarse ? 60 : 42;
+  var rrCursor = 0;
+  var loopAllowed = false;
 
   function renderLoop(now) {
     if (!glState.running || glState.contextLost || document.hidden) {
@@ -501,15 +503,22 @@
         return;
       }
       var tSec = now * 0.001;
-      for (var i = 0; i < glState.cards.length; i++) {
-        drawCardEntry(glState.cards[i], tSec);
+      var len = glState.cards.length;
+      for (var tries = 0; tries < len; tries++) {
+        var idx = rrCursor % len;
+        rrCursor = (idx + 1) % len;
+        var entry = glState.cards[idx];
+        if (entry && entry.canvas.isConnected && !entry.card.classList.contains('tp-card-offscreen')) {
+          drawCardEntry(entry, tSec);
+          break;
+        }
       }
     }
     glState.rafId = window.requestAnimationFrame(renderLoop);
   }
 
   function ensureLoop() {
-    if (prefersReducedMotion() || document.hidden || glState.running || !glState.ok || glState.contextLost) return;
+    if (!loopAllowed || prefersReducedMotion() || document.hidden || glState.running || !glState.ok || glState.contextLost) return;
     if (!glState.cards.length) return;
     glState.running = true;
     glState.rafId = window.requestAnimationFrame(renderLoop);
@@ -558,11 +567,18 @@
     unregisterCardWebgl(card);
     glState.cards.push(entry);
 
-    // Desenha frame inicial imediato (funciona também com reduced-motion)
-    window.requestAnimationFrame(function () {
-      drawCardEntry(entry, (window.performance ? performance.now() : Date.now()) * 0.001);
-      ensureLoop();
-    });
+    // Desenha frame inicial de forma ociosa (evita travar load inicial)
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(function () {
+        drawCardEntry(entry, (window.performance ? performance.now() : Date.now()) * 0.001);
+        ensureLoop();
+      }, { timeout: 600 });
+    } else {
+      window.setTimeout(function () {
+        drawCardEntry(entry, (window.performance ? performance.now() : Date.now()) * 0.001);
+        ensureLoop();
+      }, 120);
+    }
     return true;
   }
 
@@ -825,6 +841,18 @@
     document.addEventListener('DOMContentLoaded', initSponsorCardVisibility, { once: true });
   } else {
     initSponsorCardVisibility();
+  }
+
+  function allowCardLoop() {
+    window.setTimeout(function () {
+      loopAllowed = true;
+      ensureLoop();
+    }, 550);
+  }
+  if (document.readyState === 'complete') {
+    allowCardLoop();
+  } else {
+    window.addEventListener('load', allowCardLoop, { once: true });
   }
 
   window.tpCardFx = {

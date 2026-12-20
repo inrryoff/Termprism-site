@@ -335,14 +335,28 @@
     }
   }
 
-  document.body.insertBefore(canvas, document.body.firstChild);
-  document.documentElement.classList.add('tp-webgl-active');
-  window.requestAnimationFrame(function () {
+  function bootBackdrop() {
+    if (canvas.isConnected) return;
+    document.body.insertBefore(canvas, document.body.firstChild);
+    document.documentElement.classList.add('tp-webgl-active');
     targetScroll = window.scrollY || 0;
     smoothScroll = targetScroll;
     resize();
     drawFrame(performance.now());
-  });
+    startLoop();
+  }
+  function scheduleBackdrop() {
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(bootBackdrop, { timeout: 900 });
+    } else {
+      window.setTimeout(bootBackdrop, 320);
+    }
+  }
+  if (document.readyState === 'complete') {
+    scheduleBackdrop();
+  } else {
+    window.addEventListener('load', scheduleBackdrop, { once: true });
+  }
 
   var resizeTimer = 0;
   window.addEventListener('resize', function () {
@@ -395,5 +409,4 @@
     }
   });
 
-  startLoop();
 })();

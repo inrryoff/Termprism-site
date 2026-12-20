@@ -482,7 +482,7 @@ a {
 
 .section-sub {
   margin-top: 12px;
-  color: var(--text-muted);
+  color: #b8c2d2;
   font-size: 1rem;
 }
 
@@ -4723,7 +4723,7 @@ body {
 }
 
 .tp-reveal-ready {
-  transition: opacity 420ms var(--ease), transform 460ms var(--ease);
+  transition: opacity 220ms var(--ease), transform 280ms var(--ease);
 }
 
 .tp-in-view {
@@ -5085,4 +5085,15 @@ body > main {
   border-radius: inherit;
   pointer-events: none;
   z-index: 0;
+}
+
+/* ── Admin cancel button row & sponsors count stability ── */
+.admin-form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+}
+#sponsors-count {
+  min-height: 1.55em;
 }

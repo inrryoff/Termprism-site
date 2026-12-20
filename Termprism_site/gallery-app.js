@@ -213,6 +213,34 @@ function makeCopyBtn(text, label = 'Copiar CLI') {
 }
 
 function renderShowcases() {
+  const existingCards = showcaseGrid.querySelectorAll('.gallery-card');
+  if (existingCards.length === SHOWCASE_GIFS.length) {
+    SHOWCASE_GIFS.forEach((item, idx) => {
+      const card = existingCards[idx];
+      const mediaBtn = card.querySelector('.gallery-media-btn');
+      if (mediaBtn && !mediaBtn.dataset.lbBound) {
+        mediaBtn.dataset.lbBound = '1';
+        mediaBtn.addEventListener('click', () => openLightbox({
+          title: item.title,
+          meta: 'Destaque',
+          desc: item.subtitle,
+          src: item.src,
+          width: item.width || 640,
+          height: item.height || 214,
+          cli: item.cli,
+          simUrl: item.simUrl
+        }));
+      }
+      const cliBar = card.querySelector('.gallery-cli-bar');
+      if (cliBar && !cliBar.querySelector('.gallery-card-actions')) {
+        const actions = el('div', 'gallery-card-actions');
+        if (item.simUrl) actions.appendChild(makeTryLink(item.simUrl, 'Testar'));
+        actions.appendChild(makeCopyBtn(item.cli, 'Copiar'));
+        cliBar.appendChild(actions);
+      }
+    });
+    return;
+  }
   showcaseGrid.textContent = '';
   SHOWCASE_GIFS.forEach((item, idx) => {
     const card = el('article', 'gallery-card');

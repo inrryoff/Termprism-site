@@ -1608,10 +1608,53 @@
     }
   });
 
-  if (window.tpContributorsStore && typeof window.tpContributorsStore.listContributors === 'function') {
-    window.tpContributorsStore.listContributors()
-      .then(function (fsList) {
-        var normalized = Array.isArray(fsList) ? fsList : [];
+  // Leitura pública leve via Firestore REST API (sem SDK pesado de 112 KiB nem ERR_TIMED_OUT de Listen/channel)
+  (function fetchContributorsPublicRest() {
+    var cfg = window.TERMPRISM_FIREBASE_CONFIG || {};
+    var projectId = cfg.projectId || 'termprism';
+    var dbId = cfg.firestoreDatabaseId || 'ai-studio-neonxcodecorrect-b140e9b5-ee1d-48e2-ad85-bb22347867d1';
+    var restUrl = 'https://firestore.googleapis.com/v1/projects/' + encodeURIComponent(projectId) +
+      '/databases/' + encodeURIComponent(dbId) + '/documents/contributors?pageSize=100';
+
+    function fieldVal(f) {
+      if (!f) return '';
+      if (typeof f.stringValue === 'string') return f.stringValue;
+      if (typeof f.integerValue !== 'undefined') return Number(f.integerValue);
+      if (typeof f.doubleValue !== 'undefined') return Number(f.doubleValue);
+      if (typeof f.booleanValue === 'boolean') return f.booleanValue;
+      return '';
+    }
+
+    function parseRestDocs(json) {
+      var docs = json && Array.isArray(json.documents) ? json.documents : [];
+      var list = docs.map(function (doc) {
+        var f = doc.fields || {};
+        var login = String(fieldVal(f.login) || '').trim();
+        return {
+          login: login,
+          name: String(fieldVal(f.name) || login),
+          badge: String(fieldVal(f.badge) || 'code'),
+          role: String(fieldVal(f.role) || ''),
+          avatarUrl: String(fieldVal(f.avatarUrl) || ('https://github.com/' + encodeURIComponent(login) + '.png?size=96')),
+          profileUrl: String(fieldVal(f.profileUrl) || ('https://github.com/' + encodeURIComponent(login))),
+          highlightUrl: String(fieldVal(f.highlightUrl) || ''),
+          cardFx: String(fieldVal(f.cardFx) || ''),
+          sealAnim: String(fieldVal(f.sealAnim) || 'auto'),
+          order: Number(fieldVal(f.order) || 0)
+        };
+      }).filter(function (c) { return Boolean(c.login); });
+      list.sort(function (a, b) { return (a.order || 0) - (b.order || 0); });
+      return list;
+    }
+
+    var ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+    var timer = ctrl ? window.setTimeout(function () { ctrl.abort(); }, 6000) : null;
+    fetch(restUrl, ctrl ? { signal: ctrl.signal, cache: 'no-cache' } : { cache: 'no-cache' })
+      .then(function (resp) { return resp.ok ? resp.json() : null; })
+      .then(function (json) {
+        if (!json) return;
+        var normalized = parseRestDocs(json);
+        if (!normalized.length) return;
         var sig = contribListSignature(normalized);
         if (sig === lastFirestoreSig) return;
         lastFirestoreSig = sig;
@@ -1620,7 +1663,10 @@
         saveMuralCache();
       })
       .catch(function () {
-        // Fallback silently to contributors.json if Firestore is unavailable
+        // Fallback silencioso para contributors.json
+      })
+      .finally(function () {
+        if (timer) window.clearTimeout(timer);
       });
-  }
+  })();
 })();
