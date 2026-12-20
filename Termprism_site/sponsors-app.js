@@ -2,6 +2,7 @@
   'use strict';
 
   var OWNER_LOGIN = 'inrryoff';
+  var CONTRIB_DRAFT_KEY = 'tp_contributors_draft_v1';
   var SPONSOR_URL = 'https://github.com/sponsors/inrryoff';
   var toggleBtn = document.getElementById('sponsor-toggle-btn');
   var closeBtn = document.getElementById('sponsor-close-btn');
@@ -1045,13 +1046,34 @@
     return ordered;
   }
 
+  function readAdminContributorsDraft(remoteList) {
+    try {
+      var raw = window.localStorage.getItem(CONTRIB_DRAFT_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !parsed.dirty || !Array.isArray(parsed.contributors)) return null;
+      if (typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt > 7 * 24 * 60 * 60 * 1000) {
+        return null;
+      }
+      if (Array.isArray(remoteList) && JSON.stringify(parsed.contributors) === JSON.stringify(remoteList)) {
+        window.localStorage.removeItem(CONTRIB_DRAFT_KEY);
+        return null;
+      }
+      return parsed.contributors.slice();
+    } catch (_err) {
+      return null;
+    }
+  }
+
   function renderMural() {
     var data = lastSponsorsData || { sponsors: [], tiers: [] };
     var authUser = getAuthUser();
     var sponsorsList;
-    var contributorsList = Array.isArray(lastContributorsData.contributors)
+    var remoteContribs = Array.isArray(lastContributorsData.contributors)
       ? lastContributorsData.contributors.slice()
       : [];
+    var draftContribs = readAdminContributorsDraft(remoteContribs);
+    var contributorsList = draftContribs ? draftContribs : remoteContribs;
 
     if (simOptions.enabled) {
       ensureSimNotice();
@@ -1290,10 +1312,10 @@
   if (!grid && !tiersGrid) return;
 
   Promise.all([
-    fetch('./sponsors.json', { cache: 'no-store' })
+    fetch('./sponsors.json?_=' + Date.now(), { cache: 'no-store' })
       .then(function (resp) { return resp.ok ? resp.json() : null; })
       .catch(function () { return null; }),
-    fetch('./contributors.json', { cache: 'no-store' })
+    fetch('./contributors.json?_=' + Date.now(), { cache: 'no-store' })
       .then(function (resp) { return resp.ok ? resp.json() : null; })
       .catch(function () { return null; })
   ]).then(function (results) {

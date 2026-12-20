@@ -3,6 +3,7 @@
 
   var FIREBASE_VERSION = '10.14.1';
   var HANDLE_CACHE_PREFIX = 'tp_gh_handle_';
+  var REPO_TOKEN_CACHE_KEY = 'tp_gh_repo_token_v1';
   var UI_CACHE_KEY = 'tp_auth_ui_v1';
   var UI_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
   var slot = document.getElementById('auth-slot');
@@ -42,12 +43,64 @@
     return val.trim().slice(0, maxLen || 120);
   }
 
+  function readRepoToken() {
+    try {
+      return sanitizeText(window.sessionStorage.getItem(REPO_TOKEN_CACHE_KEY) || '', 300);
+    } catch (_err) {
+      return '';
+    }
+  }
+
+  function saveRepoToken(token) {
+    if (!token) return;
+    try {
+      window.sessionStorage.setItem(REPO_TOKEN_CACHE_KEY, sanitizeText(token, 300));
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function clearRepoToken() {
+    try {
+      window.sessionStorage.removeItem(REPO_TOKEN_CACHE_KEY);
+    } catch (_err) {
+      // Ignore storage errors
+    }
+  }
+
+  function requestRepoToken() {
+    var cached = readRepoToken();
+    if (cached) return Promise.resolve(cached);
+    if (!isConfigured) {
+      return Promise.reject(new Error('Firebase Auth não configurado.'));
+    }
+    return loadFirebase().then(function () {
+      var provider = new authModule.GithubAuthProvider();
+      provider.addScope('read:user');
+      provider.addScope('public_repo');
+      return authModule.signInWithPopup(authInstance, provider);
+    }).then(function (result) {
+      var cred = authModule.GithubAuthProvider && typeof authModule.GithubAuthProvider.credentialFromResult === 'function'
+        ? authModule.GithubAuthProvider.credentialFromResult(result)
+        : null;
+      var token = cred && typeof cred.accessToken === 'string' ? cred.accessToken.trim() : '';
+      if (!token) {
+        throw new Error('Não foi possível obter o token OAuth do GitHub para publicação.');
+      }
+      saveRepoToken(token);
+      if (result && result.user) applyAuthUser(result.user);
+      return token;
+    });
+  }
+
   function publishAuthUser(info) {
     lastPublicUser = info || null;
     window.tpAuth = {
       getUser: function () {
         return lastPublicUser;
-      }
+      },
+      requestRepoToken: requestRepoToken,
+      clearRepoToken: clearRepoToken
     };
     try {
       document.dispatchEvent(new CustomEvent('tp:authchange', { detail: lastPublicUser }));
@@ -516,6 +569,7 @@
     var uid = currentUser && currentUser.uid ? currentUser.uid : '';
     closeDropdown();
     if (uid) clearCachedHandle(uid);
+    clearRepoToken();
     clearUiHint();
     if (!authInstance || !authModule) {
       renderLoggedOut();

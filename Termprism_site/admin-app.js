@@ -2,6 +2,8 @@
   'use strict';
 
   var OWNER_HANDLE = 'inrryoff';
+  var DRAFT_KEY = 'tp_contributors_draft_v1';
+  var GH_CONTENTS_API = 'https://api.github.com/repos/inrryoff/Termprism-site/contents/Termprism_site/contributors.json';
   var BADGE_META = {
     owner: { label: 'Criador & Dono', defaultRole: 'Criador & Mantenedor' },
     maintainer: { label: 'Mantenedor', defaultRole: 'Mantenedor do Projeto' },
@@ -25,10 +27,14 @@
   var badgeSelect = document.getElementById('contrib-badge');
   var listEl = document.getElementById('admin-contrib-list');
   var feedbackEl = document.getElementById('admin-feedback');
+  var publishBtn = document.getElementById('admin-publish-github');
+  var resetDraftBtn = document.getElementById('admin-reset-draft');
   var copyJsonBtn = document.getElementById('admin-copy-json');
   var downloadJsonBtn = document.getElementById('admin-download-json');
 
   var contributors = [];
+  var remoteContributors = null;
+  var feedbackTimer = null;
 
   function el(tag, className, text) {
     var node = document.createElement(tag);
@@ -61,12 +67,77 @@
     return user.handle.trim().toLowerCase() === OWNER_HANDLE;
   }
 
-  function showFeedback(msg) {
+  function showFeedback(msg, persist) {
     if (!feedbackEl) return;
     feedbackEl.textContent = msg;
-    window.setTimeout(function () {
-      if (feedbackEl.textContent === msg) feedbackEl.textContent = '';
-    }, 3200);
+    if (feedbackTimer) {
+      window.clearTimeout(feedbackTimer);
+      feedbackTimer = null;
+    }
+    if (!persist && msg) {
+      feedbackTimer = window.setTimeout(function () {
+        if (feedbackEl.textContent === msg) feedbackEl.textContent = '';
+      }, 4200);
+    }
+  }
+
+  function readDraft() {
+    try {
+      var raw = window.localStorage.getItem(DRAFT_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || !Array.isArray(parsed.contributors)) return null;
+      return parsed;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function saveDraft(dirty, extra) {
+    try {
+      var payload = {
+        contributors: contributors.slice(),
+        dirty: Boolean(dirty),
+        savedAt: Date.now()
+      };
+      if (extra && extra.publishedAt) payload.publishedAt = extra.publishedAt;
+      window.localStorage.setItem(DRAFT_KEY, JSON.stringify(payload));
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    syncDraftButton();
+  }
+
+  function clearDraft() {
+    try {
+      window.localStorage.removeItem(DRAFT_KEY);
+    } catch (_err) {
+      // Ignore storage errors
+    }
+    syncDraftButton();
+  }
+
+  function listsMatch(a, b) {
+    if (!Array.isArray(a) || !Array.isArray(b)) return false;
+    return JSON.stringify(a) === JSON.stringify(b);
+  }
+
+  function syncDraftButton() {
+    if (!resetDraftBtn) return;
+    var draft = readDraft();
+    var hasDirty = Boolean(draft && draft.dirty && (!remoteContributors || !listsMatch(contributors, remoteContributors)));
+    resetDraftBtn.hidden = !hasDirty;
+    resetDraftBtn.classList.toggle('is-hidden', !hasDirty);
+  }
+
+  function utf8ToBase64(str) {
+    if (typeof TextEncoder !== 'undefined') {
+      var bytes = new TextEncoder().encode(str);
+      var bin = '';
+      for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return window.btoa(bin);
+    }
+    return window.btoa(str);
   }
 
   function updateSimLink() {
@@ -104,6 +175,7 @@
 
   function renderContributorsList() {
     if (statContributors) statContributors.textContent = String(contributors.length);
+    syncDraftButton();
     if (!listEl) return;
     listEl.replaceChildren();
     if (!contributors.length) {
@@ -136,15 +208,18 @@
         var tmp = contributors[idx - 1];
         contributors[idx - 1] = contributors[idx];
         contributors[idx] = tmp;
+        saveDraft(true);
         renderContributorsList();
+        showFeedback('Ordem salva localmente. Clique em "Publicar no GitHub" para enviar.');
       });
 
       var rmBtn = el('button', 'tool-btn admin-btn-danger', 'Remover');
       rmBtn.type = 'button';
       rmBtn.addEventListener('click', function () {
         contributors.splice(idx, 1);
+        saveDraft(true);
         renderContributorsList();
-        showFeedback('Contribuidor removido da prévia. Baixe o JSON para salvar no GitHub.');
+        showFeedback('Contribuidor removido e salvo localmente. Clique em "Publicar no GitHub" para tornar público.');
       });
 
       actions.appendChild(editBtn);
@@ -213,10 +288,99 @@
       });
       if (existingIdx >= 0) contributors[existingIdx] = entry;
       else contributors.push(entry);
+      saveDraft(true);
       form.reset();
       if (badgeSelect) badgeSelect.value = 'code';
       renderContributorsList();
-      showFeedback('Lista atualizada com selo "' + BADGE_META[badgeKey].label + '"! Baixe ou copie o JSON.');
+      showFeedback('Salvo localmente com selo "' + BADGE_META[badgeKey].label + '"! Já aparece no seu mural — clique em "Publicar no GitHub" para enviar para todos.', true);
+    });
+  }
+
+  if (publishBtn) {
+    publishBtn.addEventListener('click', function () {
+      if (!isOwner()) {
+        showFeedback('Entre com @' + OWNER_HANDLE + ' para publicar no GitHub.');
+        return;
+      }
+      if (!window.tpAuth || typeof window.tpAuth.requestRepoToken !== 'function') {
+        showFeedback('Login GitHub não disponível. Use "Baixar JSON" para subir manualmente.');
+        return;
+      }
+      publishBtn.disabled = true;
+      var originalText = publishBtn.textContent;
+      publishBtn.textContent = 'Publicando…';
+      showFeedback('Autenticando no GitHub e enviando contributors.json…', true);
+
+      var jsonStr = buildJsonString();
+      var activeToken = '';
+
+      window.tpAuth.requestRepoToken()
+        .then(function (token) {
+          activeToken = token;
+          return window.fetch(GH_CONTENTS_API + '?ref=main&_=' + Date.now(), {
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: 'Bearer ' + activeToken
+            }
+          });
+        })
+        .then(function (resp) {
+          if (resp.status === 401 || resp.status === 403) {
+            if (window.tpAuth.clearRepoToken) window.tpAuth.clearRepoToken();
+            throw new Error('Permissão insuficiente (public_repo). Tente clicar novamente ou use "Baixar JSON".');
+          }
+          if (!resp.ok && resp.status !== 404) {
+            throw new Error('Falha ao consultar contributors.json no GitHub (HTTP ' + resp.status + ').');
+          }
+          return resp.status === 404 ? { sha: null } : resp.json();
+        })
+        .then(function (meta) {
+          var body = {
+            message: 'chore(admin): atualizar contributors.json',
+            content: utf8ToBase64(jsonStr),
+            branch: 'main'
+          };
+          if (meta && meta.sha) body.sha = meta.sha;
+          return window.fetch(GH_CONTENTS_API, {
+            method: 'PUT',
+            headers: {
+              Accept: 'application/vnd.github+json',
+              Authorization: 'Bearer ' + activeToken,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(body)
+          });
+        })
+        .then(function (putResp) {
+          if (!putResp.ok) {
+            if (putResp.status === 401 || putResp.status === 403) {
+              if (window.tpAuth.clearRepoToken) window.tpAuth.clearRepoToken();
+            }
+            return putResp.json().catch(function () { return null; }).then(function (errBody) {
+              var detail = errBody && errBody.message ? errBody.message : ('HTTP ' + putResp.status);
+              throw new Error('Não foi possível salvar no GitHub: ' + detail);
+            });
+          }
+          saveDraft(true, { publishedAt: Date.now() });
+          showFeedback('Publicado no GitHub! O Firebase Hosting atualizará o site público em ~1 minuto.', true);
+        })
+        .catch(function (err) {
+          var msg = err && err.message ? err.message : 'Erro ao publicar no GitHub.';
+          showFeedback(msg + ' (Suas alterações continuam salvas aqui no navegador.)', true);
+        })
+        .finally(function () {
+          publishBtn.disabled = false;
+          publishBtn.textContent = originalText;
+        });
+    });
+  }
+
+  if (resetDraftBtn) {
+    resetDraftBtn.addEventListener('click', function () {
+      clearDraft();
+      contributors = Array.isArray(remoteContributors) ? remoteContributors.slice() : [];
+      renderContributorsList();
+      showFeedback('Rascunho local descartado; lista restaurada do site publicado.');
     });
   }
 
@@ -224,13 +388,13 @@
     copyJsonBtn.addEventListener('click', function () {
       var jsonStr = buildJsonString();
       if (!navigator.clipboard) {
-        showFeedback('Não foi possível copiar automaticamente; use "Baixar contributors.json".');
+        showFeedback('Não foi possível copiar automaticamente; use "Baixar JSON".');
         return;
       }
       navigator.clipboard.writeText(jsonStr).then(function () {
         showFeedback('JSON copiado para a área de transferência!');
       }).catch(function () {
-        showFeedback('Não foi possível copiar; use "Baixar contributors.json".');
+        showFeedback('Não foi possível copiar; use "Baixar JSON".');
       });
     });
   }
@@ -250,7 +414,13 @@
     });
   }
 
-  fetch('./sponsors.json', { cache: 'no-store' })
+  var initialDraft = readDraft();
+  if (initialDraft) {
+    contributors = initialDraft.contributors.slice();
+    renderContributorsList();
+  }
+
+  fetch('./sponsors.json?_=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
       if (!data) return;
@@ -259,15 +429,29 @@
     })
     .catch(function () {});
 
-  fetch('./contributors.json', { cache: 'no-store' })
+  fetch('./contributors.json?_=' + Date.now(), { cache: 'no-store' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
-      contributors = data && Array.isArray(data.contributors) ? data.contributors.slice() : [];
+      remoteContributors = data && Array.isArray(data.contributors) ? data.contributors.slice() : [];
+      var draft = readDraft();
+      if (draft && draft.dirty) {
+        if (listsMatch(draft.contributors, remoteContributors)) {
+          clearDraft();
+          contributors = remoteContributors.slice();
+        } else {
+          contributors = draft.contributors.slice();
+          showFeedback('Rascunho local carregado — suas edições estão salvas aqui. Clique em "Publicar no GitHub" para enviar para todos.', true);
+        }
+      } else {
+        contributors = remoteContributors.slice();
+      }
       renderContributorsList();
     })
     .catch(function () {
-      contributors = [];
-      renderContributorsList();
+      if (!contributors.length) {
+        contributors = [];
+        renderContributorsList();
+      }
     });
 
   document.addEventListener('tp:authchange', syncAccess);
