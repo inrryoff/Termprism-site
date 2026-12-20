@@ -17,10 +17,89 @@
   var allTiers = [];
   var activeTierFilter = 'all';
   var activeMuralFilter = 'all';
+  var MURAL_CACHE_KEY = 'tp_mural_cache_v1';
+  var MURAL_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
   var lastSponsorsData = null;
   var lastContributorsData = { contributors: [] };
   var firestoreContributors = null;
   var unsubscribeFirestore = null;
+  var muralNodeMap = Object.create(null);
+  var lastEmptyMode = '';
+  var lastRenderedAuthHandle = null;
+  var lastRenderedPersonalLogin = '';
+  var lastTiersSig = '';
+  var lastFirestoreSig = '';
+
+  function safeJsonStringify(obj) {
+    try { return JSON.stringify(obj); } catch (_err) { return ''; }
+  }
+
+  function readMuralCache() {
+    try {
+      var raw = window.localStorage.getItem(MURAL_CACHE_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      if (typeof parsed.savedAt === 'number' && Date.now() - parsed.savedAt > MURAL_CACHE_MAX_AGE_MS) {
+        window.localStorage.removeItem(MURAL_CACHE_KEY);
+        return null;
+      }
+      return parsed;
+    } catch (_err) {
+      return null;
+    }
+  }
+
+  function saveMuralCache() {
+    try {
+      var payload = {
+        sponsorsData: lastSponsorsData || { sponsors: [], tiers: [] },
+        contributorsData: lastContributorsData || { contributors: [] },
+        firestoreContributors: Array.isArray(firestoreContributors) ? firestoreContributors : null,
+        savedAt: Date.now()
+      };
+      window.localStorage.setItem(MURAL_CACHE_KEY, JSON.stringify(payload));
+    } catch (_err) {
+      // Ignore quota/storage errors
+    }
+  }
+
+  function contribListSignature(list) {
+    if (!Array.isArray(list) || list.length === 0) return '[]';
+    return list.map(function (c) {
+      if (!c || typeof c !== 'object') return '';
+      return [
+        c.login || '',
+        c.name || '',
+        c.badge || '',
+        c.role || '',
+        c.avatarUrl || '',
+        c.profileUrl || '',
+        c.highlightUrl || '',
+        typeof c.order === 'number' ? c.order : ''
+      ].join('|');
+    }).join(';;');
+  }
+
+  function entryCardSignature(item, seal) {
+    return [
+      item.login || '',
+      item.name || '',
+      item.avatarUrl || '',
+      item.profileUrl || '',
+      item.highlightUrl || '',
+      seal ? seal.rank : '',
+      seal ? seal.title : '',
+      seal ? seal.motionLevel : '',
+      typeof item.amountUsd === 'number' ? item.amountUsd : '',
+      item.isOneTime === true ? '1' : '0',
+      item.isSponsor ? '1' : '0',
+      item.isContributor ? '1' : '0',
+      item.isOwner ? '1' : '0',
+      item.devRole || '',
+      item.createdAt || ''
+    ].join('|');
+  }
 
   function prefersReducedMotion() {
     try {
@@ -734,6 +813,73 @@
     return banner;
   }
 
+  function createOwnerHsrFx() {
+    var fx = el('div', 'tp-owner-fx');
+    fx.setAttribute('aria-hidden', 'true');
+
+    fx.appendChild(el('span', 'tp-owner-nebula'));
+    fx.appendChild(el('span', 'tp-owner-ring tp-owner-ring-a'));
+    fx.appendChild(el('span', 'tp-owner-ring tp-owner-ring-b'));
+    fx.appendChild(el('span', 'tp-owner-slash tp-owner-slash-a'));
+    fx.appendChild(el('span', 'tp-owner-slash tp-owner-slash-b'));
+
+    var burst = el('span', 'tp-owner-burst');
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 120 120');
+    svg.setAttribute('class', 'tp-owner-star-svg');
+    svg.setAttribute('focusable', 'false');
+    var outerStar = document.createElementNS(ns, 'path');
+    outerStar.setAttribute('d', 'M60 4 C64 40 80 56 116 60 C80 64 64 80 60 116 C56 80 40 64 4 60 C40 56 56 40 60 4 Z');
+    outerStar.setAttribute('class', 'tp-owner-star-outer');
+    var innerStar = document.createElementNS(ns, 'path');
+    innerStar.setAttribute('d', 'M60 28 C62.5 47 73 57.5 92 60 C73 62.5 62.5 73 60 92 C57.5 73 47 62.5 28 60 C47 57.5 57.5 47 60 28 Z');
+    innerStar.setAttribute('class', 'tp-owner-star-inner');
+    var coreDot = document.createElementNS(ns, 'circle');
+    coreDot.setAttribute('cx', '60');
+    coreDot.setAttribute('cy', '60');
+    coreDot.setAttribute('r', '5.5');
+    coreDot.setAttribute('class', 'tp-owner-star-core');
+    svg.appendChild(outerStar);
+    svg.appendChild(innerStar);
+    svg.appendChild(coreDot);
+    burst.appendChild(svg);
+    fx.appendChild(burst);
+
+    var sparks = el('span', 'tp-owner-sparks');
+    for (var i = 1; i <= 8; i++) {
+      sparks.appendChild(el('i', 'tp-owner-spark tp-spark-' + i));
+    }
+    fx.appendChild(sparks);
+    return fx;
+  }
+
+  function attachOwnerHsrFx(card) {
+    card.appendChild(createOwnerHsrFx());
+    var burstTimer = null;
+    var lastTriggerAt = 0;
+    function triggerBurst() {
+      if (prefersReducedMotion()) return;
+      var now = Date.now();
+      if (now - lastTriggerAt < 550) return;
+      lastTriggerAt = now;
+      card.classList.remove('is-bursting');
+      // Force tiny reflow only on explicit user interaction to replay anime burst cleanly
+      void card.offsetWidth;
+      card.classList.add('is-bursting');
+      if (burstTimer) window.clearTimeout(burstTimer);
+      burstTimer = window.setTimeout(function () {
+        card.classList.remove('is-bursting');
+        burstTimer = null;
+      }, 1300);
+    }
+    card.addEventListener('pointerenter', triggerBurst);
+    card.addEventListener('click', function (ev) {
+      if (ev.target && ev.target.closest && ev.target.closest('a')) return;
+      triggerBurst();
+    });
+  }
+
   function renderMuralCard(item) {
     var login = item.login || 'membro';
     var name = item.name || login;
@@ -747,6 +893,10 @@
     var card = el('article', 'sponsor-card');
     card.setAttribute('data-tier', seal.rank);
     card.setAttribute('data-motion', seal.motionLevel);
+    card.setAttribute('data-login', login.toLowerCase());
+    if (seal.rank === 'owner') {
+      attachOwnerHsrFx(card);
+    }
 
     var head = el('div', 'sponsor-card-head');
     appendAvatar(
@@ -1144,23 +1294,79 @@
       }
     });
 
+    lastRenderedAuthHandle = authHandle;
+    lastRenderedPersonalLogin = personalMatch ? personalMatch.login.toLowerCase() : '';
+
     if (!personalMatch && others.length === 0) {
-      renderEmptyState(activeMuralFilter);
+      if (lastEmptyMode !== activeMuralFilter || grid.querySelector('.sponsor-empty') === null) {
+        muralNodeMap = Object.create(null);
+        renderEmptyState(activeMuralFilter);
+        lastEmptyMode = activeMuralFilter;
+      }
       return;
     }
+    lastEmptyMode = '';
 
-    grid.replaceChildren();
-    var frag = document.createDocumentFragment();
+    // Keyed DOM reconciliation: keep unchanged cards & avatar <img> nodes intact
+    // so contributors never blink, reload, or restart animations on refresh.
+    var desired = [];
     if (personalMatch) {
-      frag.appendChild(renderPersonalBanner(personalMatch, authUser));
+      var pSeal = personalMatch.seal || resolveSealSpec(personalMatch);
+      desired.push({
+        key: 'personal:' + personalMatch.login.toLowerCase(),
+        sig: 'p|' + entryCardSignature(personalMatch, pSeal) + '|' + (authUser && authUser.photoURL || ''),
+        build: function () { return renderPersonalBanner(personalMatch, authUser); }
+      });
     }
     others.forEach(function (entry) {
-      frag.appendChild(renderMuralCard(entry));
+      var seal = entry.seal || resolveSealSpec(entry);
+      desired.push({
+        key: 'card:' + entry.login.toLowerCase(),
+        sig: 'c|' + entryCardSignature(entry, seal),
+        build: function () { return renderMuralCard(entry); }
+      });
     });
     if (activeMuralFilter === 'all' && sponsorCount === 0 && !simOptions.enabled) {
-      frag.appendChild(renderSponsorInviteCard());
+      desired.push({
+        key: 'invite',
+        sig: 'invite:v1',
+        build: renderSponsorInviteCard
+      });
     }
-    grid.appendChild(frag);
+
+    // Clear non-card placeholder nodes (e.g. initial loading message or empty box)
+    Array.prototype.slice.call(grid.children).forEach(function (child) {
+      if (!child.getAttribute || !child.getAttribute('data-mural-key')) {
+        child.remove();
+      }
+    });
+
+    var nextMap = Object.create(null);
+    var desiredNodes = desired.map(function (spec) {
+      var cached = muralNodeMap[spec.key];
+      if (cached && cached.sig === spec.sig && cached.node) {
+        nextMap[spec.key] = cached;
+        return cached.node;
+      }
+      var node = spec.build();
+      node.setAttribute('data-mural-key', spec.key);
+      nextMap[spec.key] = { node: node, sig: spec.sig };
+      return node;
+    });
+
+    Object.keys(muralNodeMap).forEach(function (oldKey) {
+      if (!nextMap[oldKey] && muralNodeMap[oldKey].node && muralNodeMap[oldKey].node.parentNode === grid) {
+        muralNodeMap[oldKey].node.remove();
+      }
+    });
+
+    desiredNodes.forEach(function (node, idx) {
+      var currentAtIdx = grid.children[idx];
+      if (currentAtIdx !== node) {
+        grid.insertBefore(node, currentAtIdx || null);
+      }
+    });
+    muralNodeMap = nextMap;
   }
 
   function renderTiersEmpty() {
@@ -1247,9 +1453,16 @@
     }
 
     if (filtered.length === 0) {
-      renderTiersEmpty();
+      if (lastTiersSig !== 'empty:' + activeTierFilter) {
+        lastTiersSig = 'empty:' + activeTierFilter;
+        renderTiersEmpty();
+      }
       return;
     }
+
+    var nextTiersSig = activeTierFilter + ':' + safeJsonStringify(filtered);
+    if (nextTiersSig === lastTiersSig) return;
+    lastTiersSig = nextTiersSig;
 
     tiersGrid.replaceChildren();
     var frag = document.createDocumentFragment();
@@ -1289,31 +1502,82 @@
   });
 
   document.addEventListener('tp:authchange', function () {
-    renderMural();
+    var authUser = getAuthUser();
+    var handle = authUser && typeof authUser.handle === 'string' ? authUser.handle.trim().toLowerCase() : '';
+    if (simOptions.enabled) {
+      if (handle !== lastRenderedAuthHandle) renderMural();
+      return;
+    }
+    if (handle === lastRenderedAuthHandle) return;
+    var hadPersonal = Boolean(lastRenderedPersonalLogin);
+    var sponsors = lastSponsorsData && Array.isArray(lastSponsorsData.sponsors) ? lastSponsorsData.sponsors : [];
+    var matchesSponsor = Boolean(handle) && sponsors.some(function (s) {
+      return s && typeof s.login === 'string' && s.login.trim().toLowerCase() === handle;
+    });
+    if (hadPersonal || matchesSponsor) {
+      renderMural();
+    } else {
+      lastRenderedAuthHandle = handle;
+    }
   });
 
   if (!grid && !tiersGrid) return;
 
+  // Instant synchronous hydration from localStorage cache so ALL contributors
+  // appear immediately on refresh without waiting for Firestore or wiping the grid.
+  var cachedMural = readMuralCache();
+  if (cachedMural) {
+    if (cachedMural.sponsorsData && typeof cachedMural.sponsorsData === 'object') {
+      lastSponsorsData = cachedMural.sponsorsData;
+      allTiers = Array.isArray(lastSponsorsData.tiers) ? lastSponsorsData.tiers : [];
+    }
+    if (cachedMural.contributorsData && typeof cachedMural.contributorsData === 'object') {
+      lastContributorsData = cachedMural.contributorsData;
+    }
+    if (Array.isArray(cachedMural.firestoreContributors) && cachedMural.firestoreContributors.length > 0) {
+      firestoreContributors = cachedMural.firestoreContributors;
+      lastFirestoreSig = contribListSignature(firestoreContributors);
+    }
+    renderMural();
+    renderTiers();
+  }
+
   Promise.all([
-    fetch('./sponsors.json?_=' + Date.now(), { cache: 'no-store' })
+    fetch('./sponsors.json', { cache: 'no-cache' })
       .then(function (resp) { return resp.ok ? resp.json() : null; })
       .catch(function () { return null; }),
-    fetch('./contributors.json?_=' + Date.now(), { cache: 'no-store' })
+    fetch('./contributors.json', { cache: 'no-cache' })
       .then(function (resp) { return resp.ok ? resp.json() : null; })
       .catch(function () { return null; })
   ]).then(function (results) {
-    lastSponsorsData = results[0] || { sponsors: [], tiers: [] };
-    lastContributorsData = results[1] || { contributors: [] };
+    var nextSponsors = results[0] || lastSponsorsData || { sponsors: [], tiers: [] };
+    var nextContribs = results[1] || lastContributorsData || { contributors: [] };
+    var sponsorsChanged = safeJsonStringify(nextSponsors) !== safeJsonStringify(lastSponsorsData);
+    var contribsChanged = safeJsonStringify(nextContribs) !== safeJsonStringify(lastContributorsData);
+    lastSponsorsData = nextSponsors;
+    lastContributorsData = nextContribs;
     allTiers = Array.isArray(lastSponsorsData.tiers) ? lastSponsorsData.tiers : [];
-    renderMural();
-    renderTiers();
+    if (!cachedMural || sponsorsChanged || (contribsChanged && (!firestoreContributors || firestoreContributors.length === 0))) {
+      renderMural();
+    }
+    if (!cachedMural || sponsorsChanged) {
+      renderTiers();
+    }
+    if (sponsorsChanged || contribsChanged) {
+      saveMuralCache();
+    }
   });
 
   if (window.tpContributorsStore && typeof window.tpContributorsStore.subscribeContributors === 'function') {
     unsubscribeFirestore = window.tpContributorsStore.subscribeContributors(
       function (fsList) {
-        firestoreContributors = Array.isArray(fsList) ? fsList : [];
+        var normalized = Array.isArray(fsList) ? fsList : [];
+        var sig = contribListSignature(normalized);
+        if (sig === lastFirestoreSig) return;
+        lastFirestoreSig = sig;
+        firestoreContributors = normalized;
         renderMural();
+        saveMuralCache();
       },
       function () {
         // Fallback silently to contributors.json if Firestore is unavailable

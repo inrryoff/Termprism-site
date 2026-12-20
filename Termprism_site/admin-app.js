@@ -63,7 +63,9 @@
 
   function isOwner() {
     var user = window.tpAuth && typeof window.tpAuth.getUser === 'function' ? window.tpAuth.getUser() : null;
-    if (!user || typeof user.handle !== 'string') return false;
+    if (!user) return false;
+    if (user.isAdmin === true) return true;
+    if (typeof user.handle !== 'string') return false;
     return user.handle.trim().toLowerCase() === OWNER_HANDLE;
   }
 
@@ -397,7 +399,7 @@
     });
   }
 
-  fetch('./sponsors.json?_=' + Date.now(), { cache: 'no-store' })
+  fetch('./sponsors.json', { cache: 'no-cache' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
       if (!data) return;
@@ -406,7 +408,7 @@
     })
     .catch(function () {});
 
-  fetch('./contributors.json?_=' + Date.now(), { cache: 'no-store' })
+  fetch('./contributors.json', { cache: 'no-cache' })
     .then(function (r) { return r.ok ? r.json() : null; })
     .then(function (data) {
       seedContributors = data && Array.isArray(data.contributors) ? data.contributors.slice() : [];

@@ -148,13 +148,6 @@
       var db = fs.getFirestore(boot.app, dbId);
       activeAuth = boot.auth || null;
 
-      // Mandatory startup connectivity check
-      fs.getDocFromServer(fs.doc(db, 'test', 'connection')).catch(function (err) {
-        if (err && typeof err.message === 'string' && err.message.indexOf('the client is offline') >= 0) {
-          console.error('Please check your Firebase configuration.');
-        }
-      });
-
       return { db: db, auth: activeAuth, fs: fs };
     }).catch(function (err) {
       dbReadyPromise = null;

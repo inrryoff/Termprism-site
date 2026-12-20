@@ -6,6 +6,9 @@
   var REPO_TOKEN_CACHE_KEY = 'tp_gh_repo_token_v1';
   var UI_CACHE_KEY = 'tp_auth_ui_v1';
   var UI_CACHE_MAX_AGE_MS = 30 * 24 * 60 * 60 * 1000;
+  var OWNER_HANDLE = 'inrryoff';
+  var OWNER_GITHUB_UID = '173068509';
+  var ADMIN_EMAILS = ['inrrymacollemcastroreis@gmail.com', 'inrryoff@gmail.com'];
   var slot = document.getElementById('auth-slot');
 
   var DEFAULT_FIRESTORE_DB_ID = 'ai-studio-neonxcodecorrect-b140e9b5-ee1d-48e2-ad85-bb22347867d1';
@@ -209,11 +212,13 @@
       var displayName = sanitizeText(parsed.displayName, 120);
       var handle = sanitizeText(parsed.handle, 64);
       var photoURL = safeHttpsUrl(parsed.photoURL, '');
+      var isAdmin = parsed.isAdmin === true || (handle && handle.toLowerCase() === OWNER_HANDLE);
       if (!displayName && !handle && !photoURL) return null;
       return {
         displayName: displayName || handle || 'Conta GitHub',
         handle: handle,
-        photoURL: photoURL
+        photoURL: photoURL,
+        isAdmin: Boolean(isAdmin)
       };
     } catch (_err) {
       return null;
@@ -227,6 +232,7 @@
         displayName: sanitizeText(info.displayName, 120),
         handle: sanitizeText(info.handle, 64),
         photoURL: safeHttpsUrl(info.photoURL, ''),
+        isAdmin: Boolean(info.isAdmin),
         savedAt: Date.now()
       }));
     } catch (_err) {
@@ -399,6 +405,7 @@
         saveCachedHandle(user.uid, login);
         var info = toPublicUser(currentUser);
         if (info && !info.handle) info.handle = login;
+        if (info) info.isAdmin = isAdminAccount(info.handle, currentUser);
         if (info) {
           saveUiHint(info);
           renderLoggedIn(info);
@@ -406,6 +413,63 @@
         }
       })
       .catch(function () {});
+  }
+
+  function isAdminAccount(handle, rawUser) {
+    if (typeof handle === 'string' && handle.trim().toLowerCase() === OWNER_HANDLE) return true;
+    if (!rawUser) return false;
+    var ghUid = extractGithubNumericUid(rawUser);
+    if (ghUid && ghUid === OWNER_GITHUB_UID) return true;
+    if (rawUser.emailVerified && typeof rawUser.email === 'string') {
+      var em = rawUser.email.trim().toLowerCase();
+      if (ADMIN_EMAILS.indexOf(em) >= 0) return true;
+    }
+    return false;
+  }
+
+  function shieldAdminSvg() {
+    var ns = 'http://www.w3.org/2000/svg';
+    var svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '0 0 24 24');
+    svg.setAttribute('width', '15');
+    svg.setAttribute('height', '15');
+    svg.setAttribute('fill', 'none');
+    svg.setAttribute('stroke', 'currentColor');
+    svg.setAttribute('stroke-width', '2');
+    svg.setAttribute('stroke-linecap', 'round');
+    svg.setAttribute('stroke-linejoin', 'round');
+    svg.setAttribute('aria-hidden', 'true');
+    var p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', 'M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3Z');
+    svg.appendChild(p);
+    var check = document.createElementNS(ns, 'path');
+    check.setAttribute('d', 'M9 12l2 2 4-4');
+    svg.appendChild(check);
+    return svg;
+  }
+
+  function syncMobileAdminLink(isAdmin) {
+    var navInner = document.querySelector('#mobile-nav .mobile-nav-inner');
+    if (!navInner) return;
+    var existing = document.getElementById('mobile-nav-admin-link');
+    if (!isAdmin) {
+      if (existing) existing.remove();
+      return;
+    }
+    if (existing) return;
+    var link = document.createElement('a');
+    link.id = 'mobile-nav-admin-link';
+    link.href = 'admin.html';
+    link.className = 'mobile-nav-admin';
+    link.appendChild(shieldAdminSvg());
+    link.appendChild(el('span', '', 'Painel Admin'));
+    var badge = el('span', 'mobile-nav-admin-tag', 'ADM');
+    link.appendChild(badge);
+    if (navInner.firstChild) {
+      navInner.insertBefore(link, navInner.firstChild);
+    } else {
+      navInner.appendChild(link);
+    }
   }
 
   function toPublicUser(user) {
@@ -416,7 +480,8 @@
     return {
       displayName: name || (handle ? handle : 'Conta GitHub'),
       handle: handle,
-      photoURL: photo
+      photoURL: photo,
+      isAdmin: isAdminAccount(handle, user)
     };
   }
 
@@ -447,10 +512,11 @@
 
   function userSignature(info) {
     if (!info) return 'logged-out';
-    return (info.displayName || '') + '|' + (info.handle || '') + '|' + (info.photoURL || '');
+    return (info.displayName || '') + '|' + (info.handle || '') + '|' + (info.photoURL || '') + '|' + (info.isAdmin ? '1' : '0');
   }
 
   function renderLoggedOut() {
+    syncMobileAdminLink(false);
     if (!slot) return;
     if (renderedMode === 'out') return;
     renderedMode = 'out';
@@ -468,6 +534,7 @@
   }
 
   function renderLoggedIn(info) {
+    syncMobileAdminLink(Boolean(info && info.isAdmin));
     if (!slot || !info) return;
     var sig = userSignature(info);
     // Skip DOM rebuild when the confirmed user matches the already-rendered UI hint.
@@ -507,6 +574,16 @@
     dropdownEl.appendChild(head);
     dropdownEl.appendChild(el('div', 'auth-dropdown-divider'));
 
+    if (info.isAdmin) {
+      var adminLink = el('a', 'auth-dropdown-item auth-dropdown-admin');
+      adminLink.href = 'admin.html';
+      adminLink.setAttribute('role', 'menuitem');
+      adminLink.appendChild(shieldAdminSvg());
+      adminLink.appendChild(el('span', 'auth-dropdown-admin-label', 'Painel Admin'));
+      adminLink.appendChild(el('span', 'auth-dropdown-admin-tag', 'ADM'));
+      dropdownEl.appendChild(adminLink);
+    }
+
     var ghProfile = el('a', 'auth-dropdown-item', 'Perfil no GitHub');
     ghProfile.href = profileUrl;
     ghProfile.target = '_blank';
@@ -518,13 +595,6 @@
     sponsorLink.href = 'patrocinadores.html';
     sponsorLink.setAttribute('role', 'menuitem');
     dropdownEl.appendChild(sponsorLink);
-
-    if (handle && handle.toLowerCase() === 'inrryoff') {
-      var adminLink = el('a', 'auth-dropdown-item', 'Painel Admin');
-      adminLink.href = 'admin.html';
-      adminLink.setAttribute('role', 'menuitem');
-      dropdownEl.appendChild(adminLink);
-    }
 
     var cookieBtn = el('button', 'auth-dropdown-item', 'Preferências de cookies');
     cookieBtn.type = 'button';
