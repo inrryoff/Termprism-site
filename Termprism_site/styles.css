@@ -4430,3 +4430,376 @@ tr:last-child td {
     animation: none !important;
   }
 }
+
+/* ── Round 4: Shade, Blur, Logout Vermelho & Animações do Site ── */
+body {
+  background-color: var(--bg);
+  background-image:
+    radial-gradient(ellipse 72% 46% at 14% -8%, rgba(0, 229, 176, 0.10), transparent 62%),
+    radial-gradient(ellipse 58% 42% at 88% 6%, rgba(56, 189, 248, 0.08), transparent 60%),
+    radial-gradient(ellipse 50% 38% at 50% 102%, rgba(139, 92, 246, 0.07), transparent 64%);
+  background-attachment: fixed;
+}
+
+/* Layout de imagem única após remoção da foto do PC */
+.story-grid {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.gallery-grid-single {
+  grid-template-columns: minmax(0, 1fr);
+  max-width: 920px;
+}
+
+@media (min-width: 720px) {
+  .gallery-grid-single .gallery-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: stretch;
+  }
+
+  .gallery-grid-single .gallery-media-btn {
+    height: 100%;
+    min-height: 260px;
+  }
+
+  .gallery-grid-single .gallery-media-btn img {
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .gallery-grid-single .gallery-card-body {
+    justify-content: center;
+    padding: 24px 28px;
+  }
+}
+
+/* Botão Sair da conta em vermelho (visível em repouso e com glow no hover) */
+.auth-dropdown-logout {
+  margin-top: 4px;
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.13);
+  border: 1px solid rgba(239, 68, 68, 0.36);
+  box-shadow: 0 4px 16px rgba(239, 68, 68, 0.16);
+  font-weight: 600;
+  transition:
+    background-color 180ms var(--ease),
+    border-color 180ms var(--ease),
+    color 180ms var(--ease),
+    box-shadow 180ms var(--ease),
+    transform 180ms var(--ease);
+}
+
+.auth-dropdown-logout:hover {
+  color: #fef2f2;
+  background: rgba(239, 68, 68, 0.28);
+  border-color: rgba(248, 113, 113, 0.74);
+  box-shadow: 0 8px 24px rgba(239, 68, 68, 0.34);
+  transform: translateY(-1px);
+}
+
+.auth-dropdown-logout:active {
+  transform: translateY(0) scale(0.985);
+}
+
+/* Shade, sombras profundas e vidro fosco (blur) em todo o site */
+.site-header {
+  background: rgba(8, 9, 13, 0.76);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.09);
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.48), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+}
+
+.mobile-nav {
+  background: rgba(11, 14, 21, 0.88);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.58);
+}
+
+.mobile-nav[data-open='true'] {
+  animation: tpMobileNavIn 240ms var(--ease) both;
+}
+
+.auth-dropdown {
+  background: rgba(14, 17, 25, 0.86);
+  backdrop-filter: blur(20px) saturate(140%);
+  -webkit-backdrop-filter: blur(20px) saturate(140%);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.auth-dropdown:not([hidden]) {
+  transform-origin: top left;
+  animation: tpDropdownIn 190ms var(--ease) both;
+}
+
+.tp-modal {
+  background: rgba(4, 6, 10, 0.76);
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+}
+
+.tp-modal-card {
+  background: rgba(15, 18, 25, 0.90);
+  backdrop-filter: blur(20px) saturate(135%);
+  -webkit-backdrop-filter: blur(20px) saturate(135%);
+  box-shadow: 0 28px 68px rgba(0, 0, 0, 0.72), 0 1px 0 rgba(255, 255, 255, 0.06) inset;
+}
+
+.tp-modal:not([hidden]) .tp-modal-card {
+  animation: tpModalIn 260ms var(--ease) both;
+}
+
+.tp-consent-banner {
+  background: rgba(14, 17, 25, 0.88);
+  backdrop-filter: blur(18px) saturate(135%);
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.68), 0 1px 0 rgba(255, 255, 255, 0.05) inset;
+}
+
+.tp-consent-banner:not([hidden]) {
+  animation: tpBannerIn 300ms var(--ease) both;
+}
+
+.bento-card,
+.story-card,
+.table-wrap,
+.sandbox-shell,
+.code-panel,
+.route-card,
+.catalog-card,
+.diagram-card,
+.admin-panel-card,
+.admin-stat-card,
+.sponsor-invite-card,
+.sponsor-embed-card,
+.sponsor-iframe-card,
+.sponsor-consent-gate {
+  background: rgba(15, 18, 25, 0.76);
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  transition: border-color 220ms var(--ease), box-shadow 240ms var(--ease), transform 220ms var(--ease);
+}
+
+.bento-card:hover,
+.story-card:hover,
+.route-card:hover,
+.catalog-card:hover,
+.diagram-card:hover,
+.admin-stat-card:hover,
+.sponsor-invite-card:hover {
+  border-color: rgba(0, 229, 176, 0.28);
+  box-shadow: 0 20px 46px rgba(0, 0, 0, 0.54), 0 0 28px rgba(0, 229, 176, 0.08), 0 1px 0 rgba(255, 255, 255, 0.07) inset;
+  transform: translateY(-2px);
+}
+
+/* Cards da galeria sem backdrop-filter individual para manter 60fps com 64 GIFs */
+.gallery-card {
+  background: rgba(15, 18, 25, 0.88);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.42), 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  transition: border-color 200ms var(--ease), box-shadow 220ms var(--ease), transform 220ms var(--ease);
+}
+
+.gallery-card:hover {
+  border-color: rgba(0, 229, 176, 0.34);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.56), 0 0 24px rgba(0, 229, 176, 0.10);
+  transform: translateY(-2px);
+}
+
+.hero-media {
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62), 0 0 44px rgba(0, 229, 176, 0.10);
+  animation: tpPageFadeUp 620ms var(--ease) 80ms both, tpPrismAura 7s ease-in-out 700ms infinite;
+}
+
+.hero-copy,
+.page-hero-inner {
+  animation: tpPageFadeUp 520ms var(--ease) both;
+}
+
+.metrics-strip {
+  animation: tpPageFadeUp 580ms var(--ease) 140ms both;
+  background: rgba(12, 15, 22, 0.55);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.34);
+}
+
+.site-footer {
+  background: rgba(8, 9, 13, 0.72);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.32);
+}
+
+/* Micro-interações nos botões e links de navegação */
+.brand-wordmark {
+  transition: color 220ms var(--ease), text-shadow 220ms var(--ease);
+}
+
+.brand-wordmark:hover {
+  color: #f0fdfa;
+  text-shadow: 0 0 18px rgba(0, 229, 176, 0.48);
+}
+
+.header-nav a {
+  position: relative;
+}
+
+.header-nav a::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, var(--accent), #38bdf8);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform 220ms var(--ease);
+}
+
+.header-nav a:hover::after,
+.header-nav a[aria-current='page']::after {
+  transform: scaleX(1);
+}
+
+.header-cta,
+.btn-primary {
+  box-shadow: 0 6px 20px rgba(0, 229, 176, 0.22);
+  transition: background-color 180ms var(--ease), transform 180ms var(--ease), box-shadow 200ms var(--ease);
+}
+
+.header-cta:hover,
+.btn-primary:hover {
+  box-shadow: 0 10px 28px rgba(0, 229, 176, 0.36);
+  transform: translateY(-1px);
+}
+
+.header-cta:active,
+.btn-primary:active,
+.btn-secondary:active {
+  transform: translateY(0) scale(0.985);
+}
+
+.btn-secondary {
+  background: rgba(15, 18, 25, 0.78);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.34);
+  transition: border-color 180ms var(--ease), background-color 180ms var(--ease), color 180ms var(--ease), box-shadow 200ms var(--ease), transform 180ms var(--ease);
+}
+
+.btn-secondary:hover {
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48), 0 0 18px rgba(0, 229, 176, 0.08);
+  transform: translateY(-1px);
+}
+
+.kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.kicker::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent);
+  box-shadow: 0 0 10px rgba(0, 229, 176, 0.85);
+  animation: tpKickerPulse 2.8s ease-in-out infinite;
+  flex-shrink: 0;
+}
+
+/* Animação suave de entrada ao rolar (somente elementos abaixo da dobra) */
+.tp-reveal-wait {
+  opacity: 0;
+  transform: translateY(18px);
+}
+
+.tp-reveal-ready {
+  transition: opacity 480ms var(--ease), transform 520ms var(--ease);
+}
+
+.tp-in-view {
+  opacity: 1 !important;
+  transform: translateY(0) !important;
+}
+
+@keyframes tpPageFadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tpDropdownIn {
+  from { opacity: 0; transform: translateY(-6px) scale(0.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes tpMobileNavIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tpModalIn {
+  from { opacity: 0; transform: translateY(10px) scale(0.975); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes tpBannerIn {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes tpPrismAura {
+  0%, 100% {
+    box-shadow: 0 24px 64px rgba(0, 0, 0, 0.62), 0 0 36px rgba(0, 229, 176, 0.10);
+  }
+  50% {
+    box-shadow: 0 26px 70px rgba(0, 0, 0, 0.66), 0 0 54px rgba(56, 189, 248, 0.18);
+  }
+}
+
+@keyframes tpKickerPulse {
+  0%, 100% { opacity: 0.72; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.28); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy,
+  .hero-media,
+  .page-hero-inner,
+  .metrics-strip,
+  .mobile-nav[data-open='true'],
+  .auth-dropdown:not([hidden]),
+  .tp-modal:not([hidden]) .tp-modal-card,
+  .tp-consent-banner:not([hidden]),
+  .kicker::before {
+    animation: none !important;
+  }
+
+  .tp-reveal-wait {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .bento-card:hover,
+  .story-card:hover,
+  .gallery-card:hover,
+  .route-card:hover,
+  .catalog-card:hover,
+  .diagram-card:hover,
+  .admin-stat-card:hover,
+  .sponsor-invite-card:hover,
+  .header-cta:hover,
+  .btn-primary:hover,
+  .btn-secondary:hover,
+  .auth-dropdown-logout:hover {
+    transform: none !important;
+  }
+}
+/* ── Fim Round 4 ── */

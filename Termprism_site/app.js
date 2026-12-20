@@ -983,6 +983,45 @@ sudo make install`
     requestAnimationFrame(tick);
   }
 
+  // ── Round 4: Scroll reveal suave ──
+  function initScrollReveal() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    if (typeof IntersectionObserver !== 'function') return;
+    const selector = [
+      '.bento-card',
+      '.story-card',
+      '.table-wrap',
+      '.code-panel',
+      '.diagram-card',
+      '.route-card',
+      '.section-head',
+      '.sponsor-invite-card',
+      '.sponsor-embed-card'
+    ].join(',');
+    const nodes = document.querySelectorAll(selector);
+    if (!nodes.length) return;
+    const vh = window.innerHeight || 800;
+    const io = new IntersectionObserver((entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const el = entry.target;
+        el.classList.add('tp-in-view');
+        io.unobserve(el);
+      }
+    }, { threshold: 0.08, rootMargin: '0px 0px -24px 0px' });
+    nodes.forEach((el) => {
+      if (el.dataset.tpRevealBound === '1') return;
+      el.dataset.tpRevealBound = '1';
+      const rect = el.getBoundingClientRect();
+      if (rect.top > vh * 0.96) {
+        el.classList.add('tp-reveal-wait', 'tp-reveal-ready');
+        io.observe(el);
+      }
+    });
+  }
+  initScrollReveal();
+  // ── Fim Round 4 ──
+
   initStoryTabs();
   initPreTabs('[data-code-tab]', 'data-code-tab', 'arch-code-pre', CODE_SNIPPETS, 'cli');
   initPreTabs('[data-os-tab]', 'data-os-tab', 'install-code-pre', INSTALL_SNIPPETS, 'linux');

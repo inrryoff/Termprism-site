@@ -3,7 +3,7 @@
 > Motor procedural de shaders ANSI e efeitos de revelação em C99 puro (ponto fixo Q16.16, sem dependências externas) para terminal e WebAssembly. Binário CLI: `tprism`. Licença: GPLv3.
 
 - Site oficial: https://termprism.web.app/
-- CDN de mídias (GIFs/imagens): https://termprism-assets.web.app/
+- CDN de mídias (GIFs/imagens, site Hosting separado): https://termprism-assets.web.app/
 - Sitemap: https://termprism.web.app/sitemap.xml
 - Robots: https://termprism.web.app/robots.txt
 - Repositório CLI / Motor C: https://github.com/inrryoff/Termprism
@@ -13,21 +13,23 @@
 
 ## Páginas do Site (URLs limpas)
 
-- [Início](https://termprism.web.app/): Visão geral do projeto, destaques de engenharia e acesso rápido às seções.
+- [Início](https://termprism.web.app/): Visão geral do projeto, imagem oficial do prisma, destaques de engenharia e acesso rápido às seções.
 - [Simulador](https://termprism.web.app/simulador): Laboratório interativo de shaders, presets, cores hex e revelações rodando em WebAssembly no navegador.
-- [Galeria](https://termprism.web.app/galeria): Catálogo visual pré-renderizado (64 GIFs: 31 presets, 14 efeitos de revelação e 16 modos de shader) com lightbox e comandos CLI copiáveis.
+- [Galeria](https://termprism.web.app/galeria): Catálogo visual pré-renderizado (64 GIFs: 31 presets, 14 efeitos de revelação e 16 modos de shader) mais o showcase oficial do prisma com lightbox e comandos CLI copiáveis.
 - [Arquitetura](https://termprism.web.app/arquitetura): Esteira de CI/CD, diagrama de execução (Buffered, Stream `-L`, WebAssembly), camadas e árvore de arquivos.
 - [Guia](https://termprism.web.app/guia): Guia de contribuição, build, testes e regras em C.
 - [Instalar](https://termprism.web.app/instalar): Instalação em Linux, Android (Termux), macOS, Windows e compilação da fonte.
 - [Patrocinadores](https://termprism.web.app/patrocinadores): Mural dinâmico em tempo real (Firestore + cache local instantâneo com reconciliação por chave), banner exclusivo para patrocinadores logados via GitHub e planos sincronizados do GitHub Sponsors.
 
-*(A rota privada `/admin` é restrita ao mantenedor e bloqueada para indexação em `robots.txt` e `noindex, nofollow`.)*
+*(A rota privada `/admin` é restrita ao mantenedor e bloqueada para indexação em `robots.txt` e `noindex, nofollow`. A página `/404` usa `noindex, follow` e mantém navegação unificada com ícone Octocat do GitHub.)*
 
-## Recursos de Comunidade, Patrocínio & Animações
+## Interface, Comunidade, Patrocínio & Animações
 
+- **Linguagem visual**: superfícies translúcidas com `backdrop-filter` (blur/shade) e sombras em camadas, botão **Sair da conta** destacado em vermelho, CTA unificado do GitHub (Octocat SVG) em todas as páginas e micro-animações GPU leves (entrada de página, dropdown, menu móvel, modais, banner de cookies, aura do prisma e reveal suave ao rolar) respeitando `prefers-reduced-motion`.
 - **Patrocinadores (acoplado ao tier/selo)**: planos sincronizados do GitHub Sponsors recebem animações automáticas e progressivas em GPU (`transform`/`opacity`): `Legado` (Coroa Soberana), `Fundador` (Supernova Solar), `Guardião` (Prisma Espectral), `Construtor` (Aurora Boreal), `Impulsionador` (Pulso Cibernético), `Apoio Rápido / Café` (Brasa Calma) e `Apoiador` (tom quente suave).
 - **Contribuidores (desacoplado do selo)**: qualquer cargo pode combinar livremente uma das 11 animações de fundo (`hsr`, `sovereign`, `nova`, `void`, `prism`, `aurora`, `matrix`, `pulse`, `circuit`, `ember`, `none`) e uma animação independente para o selo (`auto`, `float`, `spin`, `pulse`, `glow`, `static`), com preview ao vivo no painel administrativo.
 - **Autenticação opcional**: login com GitHub via Firebase Auth para exibir banner exclusivo de agradecimento a patrocinadores (e atalho rápido `ADM` visível apenas para o mantenedor).
+- **Hospedagem de mídia**: GIFs e imagens ficam no site separado `termprism-assets.web.app` (`firebase.assets.json`); o deploy principal (`firebase.json`) publica apenas `Termprism_site/` em `termprism.web.app`.
 
 ## Principais Flags da CLI (`tprism`)
 

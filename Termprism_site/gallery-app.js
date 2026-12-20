@@ -106,15 +106,6 @@ const FEATURED_IMAGES = [
     imageUrl: assetUrl('hero-prism.webp'),
     cliCommand: 'cat banner.txt | tprism -e waves --preset cyberpunk',
     simUrl: 'simulador.html?preset=cyberpunk&reveal=waves'
-  },
-  {
-    id: 'official-craft',
-    title: 'Engenharia em C Puro',
-    category: 'showcase',
-    description: 'Ambiente minimalista representando o núcleo sem FPU desenvolvido no Termux.',
-    imageUrl: assetUrl('studio-craft.webp'),
-    cliCommand: 'tprism banner.txt --preset matrix -S',
-    simUrl: 'simulador.html?preset=matrix&reveal=none'
   }
 ];
 
