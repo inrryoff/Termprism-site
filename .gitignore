@@ -2,3 +2,5 @@
 node_modules/
 __pycache__/
 *.pyc
+Termprism_site/wasm/*.wasm
+Termprism_site/wasm/*.js

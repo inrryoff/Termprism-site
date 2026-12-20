@@ -2540,6 +2540,8 @@ tr:last-child td {
   pointer-events: none;
   z-index: 0;
   animation: tpCardSheen 5.2s var(--ease) infinite;
+  animation-fill-mode: both;
+  will-change: transform, opacity;
 }
 
 .sponsor-card[data-tier='legend']::after {
