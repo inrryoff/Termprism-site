@@ -76,6 +76,8 @@
         c.avatarUrl || '',
         c.profileUrl || '',
         c.highlightUrl || '',
+        c.cardFx || '',
+        c.sealAnim || '',
         typeof c.order === 'number' ? c.order : ''
       ].join('|');
     }).join(';;');
@@ -97,6 +99,8 @@
       item.isContributor ? '1' : '0',
       item.isOwner ? '1' : '0',
       item.devRole || '',
+      item.cardFx || '',
+      item.sealAnim || '',
       item.createdAt || ''
     ].join('|');
   }
@@ -894,8 +898,18 @@
     card.setAttribute('data-tier', seal.rank);
     card.setAttribute('data-motion', seal.motionLevel);
     card.setAttribute('data-login', login.toLowerCase());
-    if (seal.rank === 'owner') {
-      attachOwnerHsrFx(card);
+    var fxKey = 'none';
+    if (window.tpCardFx && typeof window.tpCardFx.resolveEffectiveFx === 'function') {
+      fxKey = window.tpCardFx.resolveEffectiveFx(item, seal);
+    } else if (seal.rank === 'owner') {
+      fxKey = 'hsr';
+    }
+    if (fxKey !== 'none') {
+      if (window.tpCardFx && typeof window.tpCardFx.applyCardFx === 'function') {
+        window.tpCardFx.applyCardFx(card, fxKey);
+      } else {
+        attachOwnerHsrFx(card);
+      }
     }
 
     var head = el('div', 'sponsor-card-head');
@@ -921,7 +935,11 @@
 
     var tierBox = el('div', 'sponsor-tier-box');
     var sealRow = el('div', 'sponsor-seal-wrap');
-    sealRow.appendChild(createSealBadgeSvg(seal.rank));
+    var sealEl = createSealBadgeSvg(seal.rank);
+    if (!item.isSponsor && window.tpCardFx && typeof window.tpCardFx.applySealAnim === 'function') {
+      window.tpCardFx.applySealAnim(sealEl, item.sealAnim || 'auto');
+    }
+    sealRow.appendChild(sealEl);
     sealRow.appendChild(el('span', 'sponsor-tier-label', seal.title));
     tierBox.appendChild(sealRow);
     if (amount) {
@@ -1145,6 +1163,8 @@
           createdAt: '',
           devBadge: '',
           devRole: '',
+          cardFx: '',
+          sealAnim: '',
           highlightUrl: ''
         };
         ordered.push(byKey[key]);
@@ -1166,6 +1186,8 @@
       if (typeof c.avatarUrl === 'string' && c.avatarUrl.trim()) entry.avatarUrl = c.avatarUrl.trim();
       if (typeof c.profileUrl === 'string' && c.profileUrl.trim()) entry.profileUrl = c.profileUrl.trim();
       if (typeof c.role === 'string' && c.role.trim()) entry.devRole = c.role.trim();
+      if (typeof c.cardFx === 'string' && c.cardFx.trim()) entry.cardFx = c.cardFx.trim().toLowerCase();
+      if (typeof c.sealAnim === 'string' && c.sealAnim.trim()) entry.sealAnim = c.sealAnim.trim().toLowerCase();
       if (typeof c.highlightUrl === 'string' && c.highlightUrl.trim()) entry.highlightUrl = c.highlightUrl.trim();
     });
 

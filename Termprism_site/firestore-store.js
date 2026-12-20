@@ -4,6 +4,30 @@
   var FIREBASE_VERSION = '10.14.1';
   var DEFAULT_FIRESTORE_DB_ID = 'ai-studio-neonxcodecorrect-b140e9b5-ee1d-48e2-ad85-bb22347867d1';
   var VALID_BADGES = ['owner', 'maintainer', 'code', 'reviewer', 'tester', 'docs', 'contributor'];
+  var VALID_CARD_FX = ['none', 'hsr', 'sovereign', 'nova', 'void', 'prism', 'aurora', 'matrix', 'pulse', 'circuit', 'ember'];
+  var VALID_SEAL_ANIMS = ['auto', 'float', 'spin', 'pulse', 'glow', 'static'];
+
+  function normalizeCardFx(raw, badge) {
+    if (typeof raw === 'string') {
+      var clean = raw.trim().toLowerCase();
+      if (VALID_CARD_FX.indexOf(clean) >= 0) return clean;
+    }
+    if (badge === 'owner') return 'hsr';
+    if (badge === 'maintainer') return 'prism';
+    if (badge === 'code') return 'circuit';
+    if (badge === 'reviewer') return 'pulse';
+    if (badge === 'tester') return 'matrix';
+    if (badge === 'docs') return 'aurora';
+    return 'none';
+  }
+
+  function normalizeSealAnim(raw) {
+    if (typeof raw === 'string') {
+      var clean = raw.trim().toLowerCase();
+      if (VALID_SEAL_ANIMS.indexOf(clean) >= 0) return clean;
+    }
+    return 'auto';
+  }
 
   var OperationType = {
     CREATE: 'create',
@@ -55,19 +79,22 @@
     var orderNum = typeof orderIndex === 'number' && Number.isFinite(orderIndex)
       ? Math.max(0, Math.min(100000, Math.floor(orderIndex)))
       : 0;
+    var dataPayload = {
+      login: login,
+      name: name,
+      badge: badge,
+      role: role,
+      avatarUrl: avatarUrl,
+      profileUrl: profileUrl,
+      highlightUrl: highlightUrl,
+      order: orderNum
+    };
+    dataPayload.cardFx = normalizeCardFx(entry && entry.cardFx, badge);
+    dataPayload.sealAnim = normalizeSealAnim(entry && entry.sealAnim);
 
     return {
       docId: docId,
-      data: {
-        login: login,
-        name: name,
-        badge: badge,
-        role: role,
-        avatarUrl: avatarUrl,
-        profileUrl: profileUrl,
-        highlightUrl: highlightUrl,
-        order: orderNum
-      }
+      data: dataPayload
     };
   }
 
@@ -170,6 +197,8 @@
         avatarUrl: data.avatarUrl || '',
         profileUrl: data.profileUrl || '',
         highlightUrl: data.highlightUrl || '',
+        cardFx: normalizeCardFx(data.cardFx, normalizeBadge(data.badge, data.login || d.id)),
+        sealAnim: normalizeSealAnim(data.sealAnim),
         order: typeof data.order === 'number' ? data.order : list.length
       });
     });

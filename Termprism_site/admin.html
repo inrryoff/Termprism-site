@@ -17,7 +17,7 @@
   <link rel="preconnect" href="https://avatars.githubusercontent.com" />
   <link id="gfonts-css" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <noscript><link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Outfit:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" /></noscript>
-  <link rel="stylesheet" href="styles.css?v=20261219s" />
+  <link rel="stylesheet" href="styles.css?v=20261219u" />
   <script src="auth-config.js?v=20261219c" defer></script>
   <script src="auth.js?v=20261219s" defer></script>
 </head>
@@ -129,22 +129,51 @@
               </div>
             </div>
 
-            <form id="admin-contrib-form" class="admin-form">
-              <input id="contrib-login" type="text" placeholder="@login do GitHub (obrigatório)" required class="admin-input" />
-              <input id="contrib-name" type="text" placeholder="Nome exibido (opcional)" class="admin-input" />
-              <select id="contrib-badge" class="admin-input" aria-label="Tipo de selo e contribuição">
-                <option value="code">Dev / Código (selo animado)</option>
-                <option value="maintainer">Mantenedor (card + selo animados)</option>
-                <option value="reviewer">Revisor de Código (selo animado)</option>
-                <option value="tester">Tester / QA (selo animado)</option>
-                <option value="docs">Documentação / Guia (selo leve)</option>
-                <option value="contributor">Contribuidor / Bug Report (selo sem animação)</option>
-                <option value="owner">Criador &amp; Dono (topo + destaque)</option>
-              </select>
-              <input id="contrib-role" type="text" placeholder="Descrição do papel (ex: Shaders Q16.16, QA Termux)" class="admin-input" />
-              <input id="contrib-url" type="url" placeholder="Link de PR/commit/issue opcional (https://...)" class="admin-input" />
-              <button type="submit" id="admin-submit-btn" class="btn-primary">Adicionar / Atualizar</button>
-            </form>
+            <div class="admin-editor-grid">
+              <form id="admin-contrib-form" class="admin-form">
+                <input id="contrib-login" type="text" placeholder="@login do GitHub (obrigatório)" required class="admin-input" />
+                <input id="contrib-name" type="text" placeholder="Nome exibido (opcional)" class="admin-input" />
+                <select id="contrib-badge" class="admin-input" aria-label="Tipo de selo e contribuição">
+                  <option value="code">Dev / Código (selo animado)</option>
+                  <option value="maintainer">Mantenedor (card + selo animados)</option>
+                  <option value="reviewer">Revisor de Código (selo animado)</option>
+                  <option value="tester">Tester / QA (selo animado)</option>
+                  <option value="docs">Documentação / Guia (selo leve)</option>
+                  <option value="contributor">Contribuidor / Bug Report (selo sem animação)</option>
+                  <option value="owner">Criador &amp; Dono (topo + destaque)</option>
+                </select>
+                <input id="contrib-role" type="text" placeholder="Descrição do papel (ex: Shaders Q16.16, QA Termux)" class="admin-input" />
+                <input id="contrib-url" type="url" placeholder="Link de PR/commit/issue opcional (https://...)" class="admin-input" />
+                <div id="admin-fx-picker" class="admin-fx-picker">
+                  <div class="admin-fx-picker-head">
+                    <span class="admin-fx-picker-title">Animação do card (desacoplada do selo)</span>
+                    <span class="admin-fx-picker-hint">Escolha livre para qualquer contribuidor</span>
+                  </div>
+                  <div id="admin-fx-options" class="admin-fx-options" role="radiogroup" aria-label="Estilo de animação do card"></div>
+                  <div class="admin-fx-seal-row">
+                    <label class="admin-fx-picker-hint" for="contrib-seal-anim">Animação do selo (independente)</label>
+                    <select id="contrib-seal-anim" class="admin-input admin-fx-seal-select" aria-label="Animação do selo">
+                      <option value="auto">Padrão do selo</option>
+                      <option value="float">Flutuar suave</option>
+                      <option value="spin">Girar devagar</option>
+                      <option value="pulse">Pulsar ritmo</option>
+                      <option value="glow">Brilho estelar</option>
+                      <option value="static">Estático (sem animação)</option>
+                    </select>
+                  </div>
+                </div>
+                <button type="submit" id="admin-submit-btn" class="btn-primary">Adicionar / Atualizar</button>
+              </form>
+
+              <aside class="admin-preview-box" aria-label="Pré-visualização do card">
+                <div class="admin-preview-head">
+                  <span class="admin-preview-label">Preview ao vivo</span>
+                  <button type="button" id="admin-preview-replay" class="tool-btn" hidden>Testar explosão</button>
+                </div>
+                <div id="admin-preview-stage" class="admin-preview-stage"></div>
+                <p id="admin-preview-note" class="admin-preview-note">Altere os campos ao lado para ver exatamente como o card ficará no mural.</p>
+              </aside>
+            </div>
 
             <div id="admin-contrib-list" class="admin-contrib-list"></div>
             <p id="admin-feedback" class="admin-feedback" aria-live="polite"></p>
@@ -172,7 +201,8 @@
   </footer>
   <script src="consent.js?v=20261219c" defer></script>
   <script src="app.js?v=20261219m" defer></script>
-  <script src="firestore-store.js?v=20261219s" defer></script>
-  <script src="admin-app.js?v=20261219s" defer></script>
+  <script src="card-fx.js?v=20261219u" defer></script>
+  <script src="firestore-store.js?v=20261219u" defer></script>
+  <script src="admin-app.js?v=20261219u" defer></script>
 </body>
 </html>

@@ -66,11 +66,15 @@ service cloud.firestore {
         'avatarUrl',
         'profileUrl',
         'highlightUrl',
+        'cardFx',
+        'sealAnim',
         'order',
         'ownerUid',
         'createdAt',
         'updatedAt'
       ]) &&
+      (!('cardFx' in data) || (data.cardFx is string && data.cardFx in ['none', 'hsr', 'sovereign', 'nova', 'void', 'prism', 'aurora', 'matrix', 'pulse', 'circuit', 'ember'])) &&
+      (!('sealAnim' in data) || (data.sealAnim is string && data.sealAnim in ['auto', 'float', 'spin', 'pulse', 'glow', 'static'])) &&
       data.login is string && data.login.size() >= 1 && data.login.size() <= 40 && data.login.matches('^[A-Za-z0-9-]+$') &&
       data.name is string && data.name.size() >= 1 && data.name.size() <= 80 &&
       data.badge is string && data.badge in ['owner', 'maintainer', 'code', 'reviewer', 'tester', 'docs', 'contributor'] &&
@@ -111,6 +115,8 @@ service cloud.firestore {
           'avatarUrl',
           'profileUrl',
           'highlightUrl',
+          'cardFx',
+          'sealAnim',
           'order',
           'updatedAt'
         ]) &&

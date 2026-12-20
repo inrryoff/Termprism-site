@@ -80,6 +80,8 @@
     ]
   },
   "firestore": {
-    "rules": "firestore.rules"
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json",
+    "database": "ai-studio-neonxcodecorrect-b140e9b5-ee1d-48e2-ad85-bb22347867d1"
   }
 }
